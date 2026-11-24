@@ -1,0 +1,18 @@
+Route Probe v3 run, 2026-11-15 evening, iPhone 16 Pro Max (iOS 27.0.1), QRP Labs QMX on 40 m (antenna for Listen; dummy load for PTT),
+Sal's AirPods Pro picked by hand in the Output picker. Installed over Xcode wireless debugging (no cable).
+
+Receive level (live 40 m band):
+  Listen 0 dB:  ch1 -47.3 dBFS, ch2 -47.3 dBFS (105 buffers)
+  Listen +24 dB: ch1 -48.4 dBFS, ch2 -48.4 dBFS (106 buffers) (meter reads BEFORE the boost)
+  -> QMX sends the same audio on both channels (mono duplicated). Healthy level on a live band.
+     The earlier -85 dBFS readings were a closed band / dummy load, not a level problem.
+
+PTT switch tests, 3 overs each, AirPods kept 3 of 3 in BOTH variants:
+  PTT-A (deactivate + reactivate each switch): to-TX 139, 191, 137 ms; to-RX 206, 215, 209 ms
+  PTT-B (session stays active):                to-TX 124, 107, 123 ms; to-RX 238, 237, 220 ms
+  Averages: A to-TX ~156 ms, to-RX ~210 ms; B to-TX ~118 ms, to-RX ~232 ms. Round trip ~350-370 ms either way.
+  Times are "route ready" only; add audio engine start and Bluetooth (A2DP) playback delay for what the ear hears.
+
+Conclusion: the half-duplex RX <-> TX switch works reliably at about 0.1-0.25 s per switch, and iOS keeps the
+hand-picked AirPods across category switches (playAndRecord+A2DP <-> multiRoute). Pending: Sal to confirm the QMX
+keyed on every over.

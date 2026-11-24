@@ -1,0 +1,76 @@
+Route Probe run 1, 2026-11-15 16:22, iPhone 16 Pro Max (iPhone17,2), iOS 27.0.1, Digirig Mobile, radio not connected.
+
+Claude's read of the results:
+- The Digirig (CM108 chip) shows up as a WIRED HEADSET, not USB audio:
+  input "MicrophoneWired" (headsetMic), output "Headphones", both named "USB Audio Device".
+  The app's PASS/FAIL checks looked for usbAudio, so every verdict line below is wrong. Read the routes instead.
+- TX3 (multiRoute, prefer built-in mic) = the TX route we need:
+  IN built-in mic, OUT Digirig. Mic heard the tone at only +1.6 dB (control test: +25.4 dB),
+  so the tone did not leak out the phone speaker. TX route works at the route level; physical output still to confirm.
+- TX1/TX2 (playAndRecord): setPreferredInput(built-in mic) returned OK, but iOS kept the Digirig as input. Ignored silently.
+- RX1: speaker override flipped input to the built-in mic (confirms Lee's note). RX tests never tried headsetMic because of the port-type bug.
+
+Raw log follows.
+
+SkipZone Comms Route Probe
+Date: 11/15/2026, 16:22
+iOS 27.0.1, model iPhone17,2
+Available inputs:
+  MicrophoneBuiltIn "iPhone Microphone"
+  MicrophoneWired "USB Audio Device"
+Current route:
+  category=AVAudioSessionCategoryPlayAndRecord mode=AVAudioSessionModeDefault sr=44100 inCh=1 outCh=2 maxOutCh=2
+  IN : MicrophoneWired "USB Audio Device" ch=1
+  OUT: Headphones "USB Audio Device" channels[1,2]
+Mic permission: granted
+
+=== TX1: playAndRecord, prefer built-in mic ===
+setPreferredInput(iPhone Microphone) OK
+Route while running:
+  IN : MicrophoneWired "USB Audio Device" ch=1
+  OUT: Headphones "USB Audio Device" channels[1,2]
+Input, tone OFF: rms -86.9 dBFS, 1 kHz -113.1 dBFS (10 buffers)
+Input, tone ON : rms -86.2 dBFS, 1 kHz -98.9 dBFS (30 buffers)
+
+=== TX2: playAndRecord + measurement mode, prefer built-in mic ===
+setPreferredInput(iPhone Microphone) OK
+Route while running:
+  IN : MicrophoneWired "USB Audio Device" ch=1
+  OUT: Headphones "USB Audio Device" channels[1,2]
+Input, tone OFF: rms -87.0 dBFS, 1 kHz -113.0 dBFS (10 buffers)
+Input, tone ON : rms -86.3 dBFS, 1 kHz -98.2 dBFS (31 buffers)
+
+=== TX3: multiRoute, prefer built-in mic ===
+setPreferredInput(iPhone Microphone) OK
+Route while running:
+  category=AVAudioSessionCategoryMultiRoute mode=AVAudioSessionModeDefault sr=48000 inCh=1 outCh=2 maxOutCh=2
+  IN : MicrophoneBuiltIn "iPhone Microphone" ch=1
+  OUT: Headphones "USB Audio Device" channels[1,2]
+Input, tone OFF: rms -51.4 dBFS, 1 kHz -83.1 dBFS (10 buffers)
+Input, tone ON : rms -47.5 dBFS, 1 kHz -81.5 dBFS (30 buffers)
+
+=== CTRL: built-in mic + speaker ===
+Route while running:
+  IN : MicrophoneBuiltIn "iPhone Microphone" ch=1
+  OUT: Speaker "Speaker" channels[1,2]
+Input, tone OFF: rms -44.2 dBFS, 1 kHz -67.7 dBFS (10 buffers)
+Input, tone ON : rms -40.2 dBFS, 1 kHz -42.3 dBFS (31 buffers)
+Detector OK: built-in mic heard the speaker tone (+25.4 dB)
+
+=== RX1: USB in, speaker override, re-apply USB input ===
+Preferred input USBAudio NOT in availableInputs
+overrideOutputAudioPort(.speaker) OK
+Route while running:
+  IN : MicrophoneBuiltIn "iPhone Microphone" ch=1
+  OUT: Speaker "Speaker" channels[1,2]
+
+=== RX2: multiRoute, prefer USB in ===
+Preferred input USBAudio NOT in availableInputs
+Route while running:
+  IN : MicrophoneWired "USB Audio Device" ch=1
+  OUT: Headphones "USB Audio Device" channels[1,2]
+
+=== RX3: playAndRecord, USB in, no override ===
+Route while running:
+  IN : MicrophoneWired "USB Audio Device" ch=1
+  OUT: Headphones "USB Audio Device" channels[1,2]

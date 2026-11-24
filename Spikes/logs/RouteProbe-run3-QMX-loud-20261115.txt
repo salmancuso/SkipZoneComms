@@ -1,0 +1,19 @@
+Route Probe run 3, 2026-11-15 17:20, iPhone 16 Pro Max, iOS 27.0.1, QRP Labs QMX (VOX on), dummy load.
+Tone level now 0.90 (-0.9 dBFS) on radio routes, 0.25 on speaker routes.
+Sal: "It appears to be transmitting."
+
+Claude's read:
+- Pass 1 started with the QMX unplugged (only the built-in mic listed). TX1/TX2 went to the earpiece ("Receiver"),
+  TX3 went to the loudspeaker at -0.9 dBFS (mic heard it at -16 dBFS). The QMX arrived mid-pass (newDeviceAvailable at RX2).
+  LESSON: with no radio attached, multiRoute falls back to the speaker. The real app must check the route
+  before sending TX audio and refuse to play modem audio out the speaker.
+- Pass 2, QMX connected:
+  * TX1, TX2, RX2, RX3 (QMX in and out): QMX input dropped from about -89 dBFS to -115/-120 dBFS (digital silence)
+    the moment the tone started. The QMX mutes its USB receive audio while it transmits, so this is
+    objective proof that VOX keyed the radio in those tests.
+  * TX3 (multiRoute, IN iPhone mic / OUT QMX): route held. Mic 1 kHz level -74.8 -> -69.1 while rms -53.3 -> -48.9:
+    broadband room noise, no tone leak to the speaker. Same output device and level as the tests that keyed.
+  * CTRL/RX1 at 0.25 behaved as before (+34 to +36 dB on the mic).
+- Earlier runs at 0.25 (-12 dBFS) did NOT key the QMX. At 0.9 it keys. QMX VOX needs near full-scale audio
+  (with TX level 85-90%).
+- Still to confirm by eye: TX3 alone keys the QMX (the mic-in, radio-out route that SkipZone Comms needs).

@@ -1,0 +1,18 @@
+Route Probe run 2, 2026-11-15, iPhone 16 Pro Max (iPhone17,2), iOS 27.0.1, radio = device reporting itself as "QMX Transceiver" (QRP Labs QMX built-in USB sound card), dummy load.
+Sal pasted 4 passes (Run All, TX3 alone, Run All, Run All) appended after run 1 (Digirig).
+
+Claude's read:
+- The QMX also shows up as a WIRED HEADSET: input MicrophoneWired "QMX Transceiver" (2 ch), output Headphones "QMX Transceiver" (2 ch). Same as the Digirig, so the port-type finding holds across two different devices.
+- TX3 (multiRoute + preferred built-in mic) gave IN built-in mic / OUT QMX on every pass (4 of 4). The route is repeatable.
+- Mic loopback during TX3, 1 kHz tone level vs overall level:
+    pass A: tone -73.2 -> -68.3 (+4.9), rms -48.7 -> -43.6 (+5.1)
+    TX3 alone: tone -78.3 -> -72.1 (+6.2), rms -53.8 -> -45.6 (+8.2)
+    pass C: tone -75.4 -> -66.0 (+9.4), rms -54.8 -> -44.8 (+10.0)
+    pass D: tone -45.9 -> -59.9 (-14.0), rms -23.6 -> -37.5 (room noise during the quiet second)
+  In every pass the 1 kHz level stays about 20-25 dB BELOW the overall level, so the rise is broadband room noise
+  (relay click, fan, handling), not our tone. When the tone really leaks (CTRL tests), the 1 kHz level jumps
+  +25 to +29 dB and dominates the overall level. Conclusion: no tone leaked to the phone speaker during TX3.
+- TX1/TX2: setPreferredInput(built-in mic) returned OK; iOS kept the QMX as input (same as Digirig).
+- RX1: speaker override flipped input to the built-in mic (same wall as Digirig).
+- QMX input levels around -83 to -89 dBFS in RX tests (quiet; dummy load).
+- Still unconfirmed: did the QMX actually key and show power during the TX3 tone? (Sal to report.)

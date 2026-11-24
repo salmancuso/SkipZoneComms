@@ -1,0 +1,22 @@
+# SkipZone Comms .gitignore
+# Created 2026-11-24 by Claude for Sal Mancuso (W6SAL).
+
+# Third-party source clones (each has its own git repo; re-clone to restore)
+vendor/
+
+# iOS library build products (regenerate with: zsh Spikes/ios-build/build-ios.sh)
+Spikes/ios-build/work/
+Spikes/ios-build/out/
+
+# Personal Xcode window/scheme state
+xcuserdata/
+
+# macOS Finder clutter
+.DS_Store
+
+# Secrets: build-time keys live in dedicated .keys files and never go in git
+*.keys
+
+# Reference docs kept locally but not in git (private email thread; FreeDV's own manual)
+FreeDV for iPhone and iPad.pdf
+USER_MANUAL.pdf
