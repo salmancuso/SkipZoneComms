@@ -72,6 +72,7 @@ QMX (USB, same frequency, no antenna) → USB-C → iPhone (SkipZone Comms Live 
 **Tools → Options → Rig Control:**
 - [ ] Check **Use USB/LSB instead of DIGU/DIGL** (keeps the FT-891 in USB, not DATA).
 - [ ] If FreeDV keeps changing the radio's mode or frequency, choose **No frequency or mode changes**.
+- [ ] **Seen 2026-11-25:** every **Start Modem** flipped the FT-891 from USB to DATA (D-U/D-L). In DATA mode the FT-891's OTHER SHIFT 1500 / data filters move the signal, which caused the garbled, echoey audio. Fix: **Tools → Options → Rig Control → No frequency or mode changes** (and keep "Use USB/LSB instead of DIGU/DIGL" checked). After Start Modem, glance at the FT-891: it must still say **USB**.
 
 **Main window:**
 - [ ] Mode: **RADEV1**.

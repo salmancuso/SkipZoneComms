@@ -18,6 +18,13 @@ struct LiveRxView: View {
     @State private var isStarting = false
     @State private var message = "Plug in the radio, choose your headphones, then tap Start."
 
+    // ADDED 2026-11-25: audio settings, remembered between launches (dB).
+    @AppStorage("inputTrimDb") private var inputTrimDb: Double = 0
+    @AppStorage("speechVolumeDb") private var speechVolumeDb: Double = 0
+    @AppStorage("eqBassDb") private var eqBassDb: Double = 0
+    @AppStorage("eqMidDb") private var eqMidDb: Double = 0
+    @AppStorage("eqTrebleDb") private var eqTrebleDb: Double = 0
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -53,6 +60,8 @@ struct LiveRxView: View {
 
                 statusCard
 
+                audioCard   // ADDED 2026-11-25
+
                 Text(message)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -61,8 +70,15 @@ struct LiveRxView: View {
         }
         .onAppear {
             prepareSessionForPicker()
+            setInputTrim(db: Float(inputTrimDb))   // ADDED 2026-11-25
             refresh()
         }
+        // ADDED 2026-11-25: apply audio settings the moment a slider moves.
+        .onChange(of: inputTrimDb) { setInputTrim(db: Float(inputTrimDb)) }
+        .onChange(of: speechVolumeDb) { applySpeechSettings() }
+        .onChange(of: eqBassDb) { applySpeechSettings() }
+        .onChange(of: eqMidDb) { applySpeechSettings() }
+        .onChange(of: eqTrebleDb) { applySpeechSettings() }
         .onDisappear {
             // Leaving the tab stops receive, so the Tests tab can't fight over the audio session.
             if let l = live {
@@ -89,7 +105,9 @@ struct LiveRxView: View {
                 Text(status.sync ? "SYNC" : (status.running ? "Searching..." : "Idle"))
                     .bold()
             }
-            Text("Input level: \(f1(status.inputDbfs)) dBFS")
+            // CHANGED 2026-11-25: color the level (red = too hot, orange = very quiet).
+            Text("Input level: \(f1(status.inputDbfs)) dBFS\(levelHint)")
+                .foregroundStyle(levelColor)
             Text("SNR: \(status.sync ? f1(status.snrDb) + " dB" : "--")")
             Text("Freq offset: \(status.sync ? f1(status.freqOffsetHz) + " Hz" : "--")")
             Text("Sync: \(f1(status.syncPercent))% of symbols")
@@ -108,6 +126,104 @@ struct LiveRxView: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
     }
 
+    // ADDED 2026-11-25: input trim + speech EQ/volume controls.
+    private var audioCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Audio").font(.headline)
+
+            presetPicker   // ADDED 2026-11-25: one-tap presets
+
+            sliderRow("Radio input", value: $inputTrimDb, range: -12...24,
+                      note: "Fixes a too-quiet or too-hot radio. Doesn't improve weak-signal copy.")
+            sliderRow("Speech volume", value: $speechVolumeDb, range: 0...18, note: nil)
+            sliderRow("Bass", value: $eqBassDb, range: -12...12, note: nil)
+            sliderRow("Mid", value: $eqMidDb, range: -12...12, note: nil)
+            sliderRow("Treble", value: $eqTrebleDb, range: -12...12, note: nil)
+
+            Button("Reset audio to flat") {
+                inputTrimDb = 0
+                speechVolumeDb = 0
+                eqBassDb = 0
+                eqMidDb = 0
+                eqTrebleDb = 0
+            }
+            .font(.footnote)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    // ADDED 2026-11-25: preset buttons. The highlighted one matches the sliders; otherwise "Custom".
+    private var presetPicker: some View {
+        let current = matchingPreset(bassDb: eqBassDb, midDb: eqMidDb,
+                                     trebleDb: eqTrebleDb, volumeDb: speechVolumeDb)
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Preset: \(current?.name ?? "Custom")")
+                .font(.subheadline).bold()
+            if let current {
+                Text(current.useFor).font(.caption).foregroundStyle(.secondary)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(audioPresets) { preset in
+                        Button(preset.name) {
+                            applyPreset(preset)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(preset.id == current?.id ? .blue : .gray)
+                    }
+                }
+            }
+        }
+    }
+
+    private func applyPreset(_ preset: AudioPreset) {
+        // Setting these fires the onChange handlers, which update the running EQ.
+        eqBassDb = preset.bassDb
+        eqMidDb = preset.midDb
+        eqTrebleDb = preset.trebleDb
+        speechVolumeDb = preset.volumeDb
+    }
+
+    private func sliderRow(_ title: String, value: Binding<Double>,
+                           range: ClosedRange<Double>, note: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(String(format: "%+.0f dB", value.wrappedValue))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            Slider(value: value, in: range, step: 1)
+            if let note {
+                Text(note).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func applySpeechSettings() {
+        guard let l = live else { return }
+        applySpeechAudio(l, bassDb: Float(eqBassDb), midDb: Float(eqMidDb),
+                         trebleDb: Float(eqTrebleDb), volumeDb: Float(speechVolumeDb))
+    }
+
+    // Rough guide: near 0 dBFS risks clipping; below -70 dBFS the radio is barely sending audio.
+    private var levelColor: Color {
+        guard status.running else { return .primary }
+        if status.inputDbfs > -6 { return .red }
+        if status.inputDbfs < -70 { return .orange }
+        return .primary
+    }
+
+    private var levelHint: String {
+        guard status.running else { return "" }
+        if status.inputDbfs > -6 { return " (too hot)" }
+        if status.inputDbfs < -70 { return " (very quiet)" }
+        return ""
+    }
+
     private func toggleLive() {
         if let l = live {
             stopLiveRx(l)
@@ -124,6 +240,7 @@ struct LiveRxView: View {
             isStarting = false
             // ADDED 2026-11-24: keep the screen awake while receiving (iOS pauses the app when it locks)
             UIApplication.shared.isIdleTimerDisabled = (result.live != nil)
+            applySpeechSettings()   // ADDED 2026-11-25: restore saved EQ/volume on the new engine
         }
     }
 

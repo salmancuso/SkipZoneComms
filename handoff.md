@@ -1,8 +1,25 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 11)
-Phase: 1 (Receive): FIRST LIVE ON-AIR RADE SYNC ON THE iPHONE (2026-11-24 20:22). By-ear confirmation pending. Bench test (FT-891 → QMX) prepared.
+Date: 2026-11-25 (rewrite 13, ~11:30 local)
+Phase: 1 (Receive): core exit MET. On-air sync 2026-11-24; two-radio bench test PASSED 2026-11-25. Audio controls + presets BUILT and WORKING (Sal confirmed). Next: commit, then choose the next Phase 1 feature.
 Prompts since last update: 0 of 4
+
+## Status at rewrite 13
+- DONE 2026-11-25: input trim, speech volume, 3-band EQ, level color, presets (Sal: "Sliders work", "Preset filters work great").
+- PENDING: commit (milestone + audio controls + presets). Suggested message: "Phase 1: live RX verified; audio trim, speech EQ, presets, keep-awake".
+- Keep-screen-awake: built with these changes; Sal hasn't explicitly confirmed the lock behavior yet.
+- Candidate next features (Sal to pick): (a) tuning warning (high SNR + slipping sync → "check frequency, both radios must match"); (b) waterfall/spectrum on Live RX; (c) FreeDV Reporter RX reporting (Socket.IO client, qso.freedv.org; check library license); (d) UI pass (presets as drop-down, screen layout); (e) start Phase 2 (TX) planning: QMX SSB Input = USB, VOX vs CAT PTT in SSB mode, TX level/ALC.
+
+## 2026-11-25 ~11:00: audio controls WRITTEN (Sal OK'd "Lets go"; not yet built/tested)
+- LiveRx.swift: inputTrimLinear Mutex + setInputTrim(db:); processLiveChunk applies trim (clamped ±1.0) before level meter and resampler; AVAudioUnitEQ (3 bands: low shelf 250 Hz, parametric 1.5 kHz / 1.5 oct, high shelf 3.5 kHz) inserted player → EQ → mixer; LiveRx struct gains `eq`; makeSpeechEQ(), applySpeechAudio(live, bass, mid, treble, volume) (volume = eq.globalGain, so player.volume stays the safety mute).
+- LiveRxView.swift: @AppStorage settings (inputTrimDb -12..+24, speechVolumeDb 0..18, eqBass/Mid/TrebleDb -12..+12), "Audio" card with sliders + "Reset audio to flat"; onChange applies live; settings re-applied after Start; input level line colored (red > -6 dBFS "too hot", orange < -70 dBFS "very quiet").
+- Backups: SkipZoneComms/backup/LiveRx-20261125.swift, LiveRxView-20261125.swift.
+- Sal confirmed 2026-11-25: audio controls build, sliders work, sounds good.
+- Presets WRITTEN 2026-11-25 (Sal OK'd; not yet built): new AudioPresets.swift (AudioPreset struct, audioPresets list, matchingPreset()); LiveRxView presetPicker row of buttons at top of the Audio card ("Preset: <name>" or "Custom" when sliders don't match), applyPreset() sets bass/mid/treble/volume (not Radio input). Presets (bass/mid/treble/vol dB): Flat 0/0/0/0; Voice Booster -3/+4/+3/+6; Clarity -6/+3/+6/+6; Warm +4/0/-2/+3; Easy Listening +2/-2/-4/0; Loud & Clear -4/+6/+4/+12. Values are starting guesses, tune by ear. Backup: backup/LiveRxView-20261125b.swift.
+- Not built: tuning warning (high SNR but slipping sync → "check frequency"); proposed, awaiting OK.
+- Sal 2026-11-25: FreeDV "Start Modem" flips the FT-891 from SSB (USB) to DATA every time → echoey/garbled audio (DATA mode OTHER SHIFT/filters move the signal). Fix: FreeDV Tools → Options → Rig Control → "No frequency or mode changes" (+ "Use USB/LSB instead of DIGU/DIGL"). Added to docs/Phase1-Bench-Test-FT891-to-QMX.md section E.
+- Sal UI note: presets would be nicer as a DROP-DOWN (Picker, .menu style). Deferred to the UI pass (UI not designed yet).
+- Commit of the bench-test milestone requested; not yet confirmed.
 
 ## MILESTONE 2026-11-25 ~10:45 PST: BENCH TEST PASSED (two radios)
 FreeDV 2.4.1 (Mac, Yeti mic) → Digirig → FT-891 (USB, 5 W, dummy load, CAT via Hamlib FT-891 38400) → leakage → QMX (USB, 14.245.00, short wire) → iPhone SkipZone Comms Live RX → Bose. Sal: "It worked between two radios. It sounds good enough to make out."
@@ -158,7 +175,9 @@ Restore these values if a change makes things worse.
 - Why it matters: without background audio mode, iOS suspends the app when the screen locks, which stops Live RX.
 
 ## Next Steps (first step only is required)
-0. Sal: work through docs/Phase1-Bench-Test-FT891-to-QMX.md section A (note current FT-891 11-05 and 16-01 values) then B onward.
+000. Sal: commit (see Status at rewrite 13), then pick the next feature (a-e above).
+00. (Done 2026-11-25) Audio card + presets tested on the bench: working.
+0. (Done 2026-11-25) Bench test per docs/Phase1-Bench-Test-FT891-to-QMX.md. Remember to revert FT-891 11-05 SSB MIC SELECT and 16-01 HF SSB PWR afterward.
 1. Sal: Cmd+R on W6SAL; confirm the screen stays on while Live RX runs and auto-locks normally after Stop. Test plan (Sal, 2026-11-24): 20 m DAYTIME, 14.236 MHz USB (QMX in USB, AGC on, VOX off; check FreeDV Reporter for activity; power-cycle QMX + replug USB if audio goes silent).
 2. Sal: in Live RX tap Choose headphones → Bose NC 700, keep receiving (7.1815 LSB evenings, 14.236 USB daytime), confirm intelligible speech by ear; note SNR/sync and whether EOO increments at the end of overs.
 3. Commit: "Phase 1 step 3: first live on-air RADE decode on iPhone (QMX, 7.1815 LSB)".

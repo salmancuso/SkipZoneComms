@@ -47,11 +47,21 @@ nonisolated let pendingSpeech = Mutex<[Float]>([])
 nonisolated let scheduledSamples = Atomic<Int>(0)
 nonisolated let speechPrimeSamples = 4800          // 0.3 s at 16 kHz
 
+// ADDED 2026-11-25: radio input trim (linear gain), set from the screen, read on rxQueue.
+// It fixes too-quiet / too-hot radio audio; it can't improve SNR (RADE decodes on SNR).
+nonisolated let inputTrimLinear = Mutex<Float>(1.0)
+
+nonisolated func setInputTrim(db: Float) {
+    let linear = powf(10, db / 20)
+    inputTrimLinear.withLock { $0 = linear }
+}
+
 // MARK: - The handles that must stay alive while receiving
 
 struct LiveRx {
     let engine: AVAudioEngine
     let player: AVAudioPlayerNode
+    let eq: AVAudioUnitEQ          // ADDED 2026-11-25: speech bass/mid/treble + volume
     let rx: OpaquePointer          // szc_rx handle (C)
     let radioName: String
     let sampleRate: Double
@@ -134,10 +144,14 @@ func startLiveRx() async -> (live: LiveRx?, message: String) {
 
     resetLiveState()
 
-    // Speech player → mixer → output. The radio input is NOT connected to the output.
+    // Speech player → EQ → mixer → output. The radio input is NOT connected to the output.
+    // CHANGED 2026-11-25: EQ node inserted between the player and the mixer.
     let player = AVAudioPlayerNode()
+    let eq = makeSpeechEQ()
     engine.attach(player)
-    engine.connect(player, to: engine.mainMixerNode, format: speechFmt)
+    engine.attach(eq)
+    engine.connect(player, to: eq, format: speechFmt)
+    engine.connect(eq, to: engine.mainMixerNode, format: speechFmt)
     player.volume = speechOutputCheck().ok ? 1 : 0       // muted if the output is the radio
 
     input.installTap(onBus: 0, bufferSize: 4096, format: inFmt,
@@ -154,7 +168,7 @@ func startLiveRx() async -> (live: LiveRx?, message: String) {
     player.play()
     liveStatus.withLock { $0.running = true }
 
-    let live = LiveRx(engine: engine, player: player, rx: rx,
+    let live = LiveRx(engine: engine, player: player, eq: eq, rx: rx,
                       radioName: session.radioName, sampleRate: inFmt.sampleRate)
     return (live, "Listening to \(session.radioName) at \(Int(inFmt.sampleRate)) Hz, \(inFmt.channelCount) ch.")
 }
@@ -166,6 +180,37 @@ func stopLiveRx(_ live: LiveRx) {
     let rx = live.rx
     rxQueue.sync { szc_rx_close(rx) }     // waits for queued chunks, then frees the receiver
     liveStatus.withLock { $0.running = false; $0.sync = false }
+}
+
+// ADDED 2026-11-25: three-band speech EQ. Speech is 16 kHz, so content tops out at 8 kHz.
+func makeSpeechEQ() -> AVAudioUnitEQ {
+    let eq = AVAudioUnitEQ(numberOfBands: 3)
+    let bass = eq.bands[0]
+    bass.filterType = .lowShelf
+    bass.frequency = 250
+    bass.gain = 0
+    bass.bypass = false
+    let mid = eq.bands[1]
+    mid.filterType = .parametric
+    mid.frequency = 1500
+    mid.bandwidth = 1.5              // octaves
+    mid.gain = 0
+    mid.bypass = false
+    let treble = eq.bands[2]
+    treble.filterType = .highShelf
+    treble.frequency = 3500
+    treble.gain = 0
+    treble.bypass = false
+    eq.globalGain = 0                // speech volume boost (dB)
+    return eq
+}
+
+// ADDED 2026-11-25: apply the screen's speech settings (dB). Safe to call while running.
+func applySpeechAudio(_ live: LiveRx, bassDb: Float, midDb: Float, trebleDb: Float, volumeDb: Float) {
+    live.eq.bands[0].gain = bassDb
+    live.eq.bands[1].gain = midDb
+    live.eq.bands[2].gain = trebleDb
+    live.eq.globalGain = volumeDb
 }
 
 nonisolated func resetLiveState() {
@@ -195,7 +240,11 @@ nonisolated func makeLiveTapBlock(converter: AVAudioConverter, rx: OpaquePointer
 /// Runs on rxQueue: level meter → resample to 8 kHz → RADE → speech to the player.
 nonisolated func processLiveChunk(_ samples: [Float], converter: AVAudioConverter, rx: OpaquePointer,
                                   player: AVAudioPlayerNode, speechFormat: AVAudioFormat) {
-    // Input level (dBFS RMS), same yardstick as the Route Probe (-47 dBFS = live 40 m band).
+    // ADDED 2026-11-25: radio input trim (clamped to +/-1.0, like a real sound card).
+    let trim = inputTrimLinear.withLock { $0 }
+    let samples = trim == 1.0 ? samples : samples.map { max(-1.0, min(1.0, $0 * trim)) }
+
+    // Input level (dBFS RMS, after trim), same yardstick as the Route Probe (-47 dBFS = live 40 m band).
     var sumSq: Float = 0
     for s in samples { sumSq += s * s }
     let rms = (sumSq / Float(max(samples.count, 1))).squareRoot()
