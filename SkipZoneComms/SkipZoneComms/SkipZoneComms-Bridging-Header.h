@@ -11,3 +11,4 @@
 //
 
 #include "szc_rade_decode_file.h"
+#include "szc_rade_rx_stream.h"   // ADDED 2026-11-24: streaming receiver (Phase 1)

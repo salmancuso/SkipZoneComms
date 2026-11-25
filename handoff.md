@@ -1,7 +1,7 @@
 # SkipZone Comms handoff.md
 Session: 2
-Date: 2026-11-24 (rewrite 3 of session 2)
-Phase: 0 (Feasibility) DONE 2026-11-24; Phase 1 (Receive) next
+Date: 2026-11-24 (rewrite 4 of session 2)
+Phase: 1 (Receive), step 2 of 3 in test
 Prompts since last update: 0 of 4
 
 ## Update Rule (read first)
@@ -13,130 +13,124 @@ Prompts since last update: 0 of 4
 - This file wins over other notes unless Sal says otherwise.
 
 ## Where We Stopped (pick up here)
-- PHASE 0 DONE (2026-11-24): the real app decoded off-air RADE on the iPhone at 63.2x real time; Sal confirmed by ear ("sounded like SSB digital voice... British accent... understood it just fine... a bit robotic, no different than C4FM").
-- Housekeeping in progress: .gitignore written (incl. the two PDFs); nested .git folders removed by Sal (SkipZoneComms/.git, Spikes/RouteProbe/.git). git status showed everything untracked: the main repo has NO commits yet.
-- NEXT: Sal runs the first commit (git add -A; git commit). Then Phase 1 design.
+- Phase 0 DONE and committed (b359ba9, 38 files, "Phase 0 complete: on-device RADE decode at 63x real time").
+- Phase 1 plan (Sal OK'd): (1) streaming C helper → (2) simulated live test (WAV in 20 ms chunks) → (3) real radio via AVAudioEngine → AirPods.
+- Step 1 DONE: szc_rade_rx_stream.c/.h written; build-ios.sh rebuilt clean (Sal confirmed).
+- Step 2 CODE WRITTEN, NOT YET RUN: bridging header +1 line, new StreamTest.swift, DecodeTestView.swift gained an orange "Stream test (20 ms chunks)" button + card (and a ScrollView wrapper). Backups in SkipZoneComms/backup/.
+- NEXT: Sal builds and runs on W6SAL (radio unplugged), taps Stream test, compares with the Decode card. Pass = speech ≈ 55.0 s (maybe ~0.1 s less), sync ≈ 92%, SNR ≈ 28 dB, 2 EOO, 0 dropped, sounds the same.
 
 ## Current Goal
-Make the first commit (Phase 0 milestone), then design Phase 1: live RADE decode from the QMX over USB with speech to AirPods.
+Prove the streaming receiver matches the file decoder (step 2), then wire the QMX live (step 3). Phase 1 exit: decode an on-air RADE signal (QMX on 40 m) or a KiwiSDR recording.
 
 ## Headline Results
 ### Dual audio path (Phase 0 top risk): RESOLVED for QMX + AirPods, 2026-11-15
 iPhone 16 Pro Max (iOS 27.0.1), QRP Labs QMX over USB-C, AirPods Pro:
-- TX: AVAudioSession .multiRoute, preferred input = built-in mic → IN iPhone mic / OUT QMX. QMX keys via VOX at 0.9 amplitude. No tone leak to the speaker.
+- TX: AVAudioSession .multiRoute, preferred input = built-in mic → IN iPhone mic / OUT QMX. QMX keys via VOX at 0.9 amplitude.
 - RX: .playAndRecord + .allowBluetoothA2DP, preferred input = radio → IN QMX / OUT AirPods, ONLY when the user picks the AirPods by hand in AVRoutePickerView. Live-band level about -47 dBFS.
-- PTT switching (half duplex): about 0.1 to 0.25 s per route change; AirPods kept 6/6 overs; QMX keyed 6/6. PTT-A to-TX ~156 ms / to-RX ~210 ms; PTT-B to-TX ~118 ms / to-RX ~232 ms. A vs B deferred.
+- PTT switching: about 0.1 to 0.25 s per route change; AirPods kept 6/6; QMX keyed 6/6. PTT-A vs PTT-B deferred.
 - Ruled out: radio IN + iPhone speaker OUT; radio IN + AirPods chosen automatically; TX in plain playAndRecord.
-### On-device RADE decode: WORKS, 2026-11-24
-- RADE V1, offair_8k.wav (60 s): 0.9 s wall time (63.2x real time), sync 92.4% of symbols, SNR 28.3 dB, 2 EOO frames, 55.0 s speech out (matches the Mac decode exactly). Debug app build; C libs are -O3 regardless.
-- By ear (Sal): clear, intelligible, slightly robotic like other digital voice modes (C4FM).
-- CPU is a non-issue for live receive (about 1.6% of real time, back of the napkin).
+### On-device RADE decode (file): WORKS, 2026-11-24
+- RADE V1, offair_8k.wav (60 s): 0.9 s (63.2x real time), sync 92.4%, SNR 28.3 dB, 2 EOO frames, 55.0 s speech (matches the Mac decode). Sal by ear: clear, slightly robotic like C4FM.
 
 ## Decisions Made (with date)
 - 2026-11-14: App name SkipZone Comms. App Store name "SkipZone Comms: FreeDV RADE", subtitle "Digital voice for HF radio", tagline "Talk through the skip zone."
-- 2026-11-14: RADE only, no codec2 legacy modes (PLT agreed).
-- 2026-11-14: Original icon; no FreeDV logo (PLT request).
-- 2026-11-14: Free, no ads, no subscription.
+- 2026-11-14: RADE only, no codec2 legacy modes (PLT agreed). Original icon; no FreeDV logo. Free, no ads, no subscription.
 - 2026-11-14: handoff.md rewritten after every 4th prompt, plus at "wrap up".
-- 2026-11-15: Primary test rig is the QRP Labs QMX (one USB-C cable, VOX keying). FT-891 + Digirig is the second rig.
-- 2026-11-15: RADE library = freedv/rade_c (official, BSD, V1 + V2).
-- 2026-11-15: iOS build approach = our own script (Spikes/ios-build/build-ios.sh) producing static libraries; vendor/ is never modified.
-- 2026-11-24: Skip the RADE Probe; build the real app with decode-a-WAV as feature #1.
-- 2026-11-24: Our C code uses the szc_ prefix and exposes only plain C types to Swift. Bridging header includes only szc_*.h.
-- 2026-11-24: Real app at SkipZoneComms/ (project SkipZoneComms.xcodeproj, target SkipZoneComms, bundle com.salvatorepuccimancuso.SkipZoneComms). iPhone/iPad only, minimum iOS 18.0.
-- 2026-11-24: Repo stays in iCloud Documents for now; move later.
-- 2026-11-24: Skip Xcode's "Update to recommended settings" for now; review later.
-- 2026-11-24: Playback safety rule in code: refuse to play speech when the output port is .headphones/.usbAudio/.lineOut (radios appear as wired headsets; speech could key VOX).
-- 2026-11-24: Git keeps out: vendor/, Spikes/ios-build/work/ and out/, xcuserdata/, .DS_Store, *.keys, "FreeDV for iPhone and iPad.pdf" (private email thread), USER_MANUAL.pdf (FreeDV's manual). The PDFs stay in the folder for reference.
+- 2026-11-15: Primary test rig QMX (USB-C, VOX). Second rig FT-891 + Digirig.
+- 2026-11-15: RADE library = freedv/rade_c (BSD, V1 + V2). Own build script; vendor/ never modified.
+- 2026-11-24: Skip the RADE Probe; real app with decode-a-WAV as feature #1.
+- 2026-11-24: C code uses the szc_ prefix, plain C types only toward Swift; bridging header includes only szc_*.h.
+- 2026-11-24: Real app at SkipZoneComms/ (bundle com.salvatorepuccimancuso.SkipZoneComms), iPhone/iPad only, iOS 18.0.
+- 2026-11-24: Repo stays in iCloud Documents for now. Skip Xcode's "Update to recommended settings" for now.
+- 2026-11-24: Playback safety rule: refuse to play speech when output is .headphones/.usbAudio/.lineOut (radios look like wired headsets).
+- 2026-11-24: Git ignores vendor/, Spikes/ios-build/work+out, xcuserdata/, .DS_Store, *.keys, and the two reference PDFs.
+- 2026-11-24: Phase 1 in three tested steps (stream helper → simulated live → real radio).
+- 2026-11-24: Streaming receiver input scale = AVAudio float x 4.0 (same as rade_rx_wav's int16 x 2/16384, the real-signal scale RadeAPIUse.md calls hardware-validated). V1 has no input AGC.
+- 2026-11-24: Backups of edited app files go in SkipZoneComms/backup/ (outside the synced target folder, so they don't compile).
 
 ## Status
-- Done (2026-11-14): PLT blessing (Peter Marks VK3TPM); repo + handoff.md; studied Lee's RADE_decode (read only); risk ranking; asked Peter which audio approaches he ruled out.
-- Done (2026-11-15): Route Probe v1-v3 and runs 1-4; audio matrix; Peter results doc drafted; rade_c license audit (all BSD); cloned rade_c @ 77980d6; Mac decode confirmed by ear; iPhone libraries built.
+- Done (2026-11-14): PLT blessing; repo + handoff.md; studied Lee's RADE_decode (read only); asked Peter which audio approaches he ruled out.
+- Done (2026-11-15): Route Probe v1-v3 + runs 1-4; audio matrix; Peter results doc drafted; rade_c license audit (all BSD); Mac decode by ear; iPhone libraries built.
 - Done (2026-11-24):
-  - szc_rade_decode_file.c/.h helper (adapted from rade_c rade_rx_wav.c, BSD header kept), built into librade.a.
-  - Real Xcode project created; target settings set in project.xcproj (backup SkipZoneComms/project-20261124.xcproj.bak).
-  - App files: bridging header, DecodeTest.swift, DecodeTestView.swift, ContentView.swift (1 line), offair_8k.wav.
-  - Build Succeeded; on-device decode 63.2x real time; Sal confirmed speech by ear. PHASE 0 DONE.
-  - .gitignore written; nested .git folders in SkipZoneComms/ and Spikes/RouteProbe/ removed (by Sal).
-- In progress: first commit.
+  - szc_rade_decode_file.c/.h (whole-file decoder) built into librade.a.
+  - Real Xcode project created + configured; decode test screen; on-device decode 63.2x; Sal by-ear OK. PHASE 0 DONE.
+  - .gitignore; nested .git folders removed; first commit b359ba9.
+  - Phase 1 step 1: szc_rade_rx_stream.c/.h written; libraries rebuilt clean.
+  - Phase 1 step 2 code: StreamTest.swift + view changes + bridging header line.
+- In progress: Phase 1 step 2 run on device.
 - Blocked: reusing any of Lee's Swift code (needs his OK and a license answer).
 
 ## Environment
-- Mac: Apple Silicon MacBook Pro, Xcode 27.2, AppleClang 21, iPhoneOS 27.2 SDK, Homebrew cmake 4.5.0, autoconf 2.73, automake 1.20, libtool 2.6.2 (glibtool/glibtoolize), sox 14.4.2.
-- Test devices: iPhone 16 Pro Max "W6SAL" (iOS 27.0.1, iPhone17,2); Sal's iPad (iOS 27.0.1, DriverKit-capable, likely M-series).
-- Radios: QRP Labs QMX ("QMX Transceiver"): Digi mode, VOX on in the Digi menu, Standard audio mode, TX level 85-90%, iPhone volume up. FT-891 + Digirig Mobile. Dummy load for TX tests; antenna only for receive tests.
-- Headphones: AirPods Pro (Bluetooth A2DP).
-- Signing: team SALVATORE PUCCI MANCUSO (DEVELOPMENT_TEAM AR5FW4UAS7); bundle prefix com.salvatorepuccimancuso.
-- Repo: ~/Documents/Personal/Sal/programming/SkipZoneComms (branch main, no commits yet as of 2026-11-24). Documents is iCloud-synced (see Gotchas).
+- Mac: Apple Silicon MacBook Pro, Xcode 27.2, AppleClang 21, iPhoneOS 27.2 SDK, Homebrew cmake 4.5.0, autoconf 2.73, automake 1.20, libtool 2.6.2, sox 14.4.2.
+- Test devices: iPhone 16 Pro Max "W6SAL" (iOS 27.0.1); Sal's iPad (iOS 27.0.1).
+- Radios: QMX ("QMX Transceiver"): Digi mode, VOX on, Standard audio, TX level 85-90%. FT-891 + Digirig Mobile. Dummy load for TX; antenna for RX only.
+- Headphones: AirPods Pro (A2DP).
+- Signing: team SALVATORE PUCCI MANCUSO (AR5FW4UAS7); bundle prefix com.salvatorepuccimancuso.
+- Repo: ~/Documents/Personal/Sal/programming/SkipZoneComms (branch main; HEAD b359ba9). iCloud-synced.
 
 ## Files and Code Map
-- handoff.md: this file. .gitignore: see Decisions 2026-11-24.
-- SkipZoneComms/SkipZoneComms.xcodeproj/project.xcproj: the real app project (Xcode 27 text format). Backup: SkipZoneComms/project-20261124.xcproj.bak.
+- handoff.md; .gitignore.
+- SkipZoneComms/SkipZoneComms.xcodeproj/project.xcproj (backup SkipZoneComms/project-20261124.xcproj.bak).
+- SkipZoneComms/backup/: DecodeTestView-20261124.swift, SkipZoneComms-Bridging-Header-20261124.h (pre-step-2 copies).
 - SkipZoneComms/SkipZoneComms/ (synced folder; files dropped in join the target):
-  - MyApp.swift: @main app entry (Xcode template).
-  - ContentView.swift: shows DecodeTestView().
-  - DecodeTestView.swift: decode test screen (Decode button, results card, Play button, status line).
-  - DecodeTest.swift: DecodeReport struct (nonisolated, Sendable), decodeBundledTestWav(), decodeErrorText(), speechOutputCheck().
-  - SkipZoneComms-Bridging-Header.h: #include "szc_rade_decode_file.h" only.
-  - offair_8k.wav: 60 s off-air RADE test clip (8 kHz mono 16-bit, from rade_c's FDV_offair.wav, BSD repo).
-- Spikes/ios-build/build-ios.sh: builds iPhone libraries. work/ = scratch, out/ = libopus.a, librade.a, include/ (both git-ignored). helpers/ = our C files, auto-built into librade.a (tracked).
-- Spikes/RouteProbeApp.swift + Spikes/RouteProbe/: Route Probe v3. Spikes/backup/, Spikes/logs/.
-- vendor/rade_c (freedv/rade_c @ 77980d6, own .git; git-ignored). vendor/radae_nopy (moved notice).
-- docs/Phase0-Audio-Matrix.md, docs/License-Audit-rade_c.md.
-- FreeDV for iPhone and iPad.pdf, USER_MANUAL.pdf: local only (git-ignored). USER_MANUAL.pdf not reviewed yet.
-- Claude doc for Peter: "SkipZone Comms: iPhone Audio Path Results" https://claude.ai/artifact/HwFuYoSbmoEvA6xhoTtrAd (draft; could add the on-device decode result).
+  - MyApp.swift (@main), ContentView.swift (shows DecodeTestView).
+  - DecodeTestView.swift: Decode button + card; ADDED stream test button + card, startStreamTest(), streamResultsView(); body wrapped in ScrollView. Shared playSpeech(path:) with the radio safety check.
+  - DecodeTest.swift: DecodeReport, decodeBundledTestWav(), decodeErrorText(), speechOutputCheck().
+  - StreamTest.swift: StreamReport, streamBundledTestWav(chunk:) (AVAudioFile → floats → szc_rx_push in 160-sample chunks → tmp/streamed_offair_16k.wav).
+  - SkipZoneComms-Bridging-Header.h: szc_rade_decode_file.h + szc_rade_rx_stream.h.
+  - offair_8k.wav: 60 s off-air RADE clip.
+- Spikes/ios-build/helpers/:
+  - szc_rade_decode_file.c/.h: szc_rade_decode_wav(in, out, use_v2, &result).
+  - szc_rade_rx_stream.c/.h: opaque szc_rx; szc_rx_open(use_v2), szc_rx_close, szc_rx_speech_cap(rx, n_in), szc_rx_push(rx, in_8k, n, speech_16k, cap, &status) (input FIFO to rade_nin, FARGAN 5-frame warm-up once, float speech out, status = sync/SNR/foff/eoo/dropped + totals), szc_rx_last_eoo_bits, szc_write_speech_wav. One handle, one thread; one receiver open at a time (rade_c single context).
+- Spikes/ios-build/build-ios.sh (auto-builds helpers/*.c into librade.a; copies helpers/*.h to out/include).
+- Spikes/RouteProbe*, Spikes/backup/, Spikes/logs/; docs/Phase0-Audio-Matrix.md, docs/License-Audit-rade_c.md.
+- vendor/rade_c (@ 77980d6; RadeAPIUse.md documents the C API), vendor/radae_nopy. Git-ignored.
+- Local-only PDFs: "FreeDV for iPhone and iPad.pdf", USER_MANUAL.pdf.
+- Claude doc for Peter: https://claude.ai/artifact/HwFuYoSbmoEvA6xhoTtrAd (draft).
 
 ## Open Questions (who said what)
-- Peter results doc: send to Peter alone, or cc David, Mooneer, Walter? Add the 63x on-device decode result?
-- Which audio approaches did Peter's iPhone attempt rule out? (Asked 2026-11-14; awaiting reply.)
-- On-air callsign (EOO text): the test clip has 2 EOO frames, so callsign bits exist; can't turn them into text yet. rade_c's test uses a simple 7-bit ASCII scheme that is probably NOT FreeDV GUI's on-air format (hypothesis). FreeDV GUI's rade_text reportedly uses LGPL-2.1 codec2 parts. Ask David/Peter for a BSD version or a written spec.
-- Will Lee BX4ACP collaborate, or permit reuse under a compatible license?
-- iCloud duplicate folders "Spikes/ios-build/work/opus 2" (git-ignored), "vendor/rade_c/build/build_opus-prefix 2", "vendor/rade_c/build/src 2": likely sync conflict copies; check before deleting.
-- Hand-picked AirPods surviving app relaunch and radio unplug/replug? Wired headphones via USB-C hub? iPhone earpiece? (Wired headphones are currently blocked by speechOutputCheck; refine later.)
-- FT-891 + Digirig keyed by Data VOX from the iPhone?
-- VOX attack clipping the start of a RADE over; VOX hang tail after EOO. (Hypothesis.)
-- RADE through the QMX's polar (EER) SSB on air? Verify.
-- Domain and trademark clear for "SkipZone Comms"? (Sal: registrar, USPTO, App Store Connect.)
-- What does Xcode's "Update to recommended settings" want to change? (Review before accepting.)
-- Push the repo to GitHub (private)? Not discussed yet.
-- Any new iOS 27 routing API? Unverified third-party mention.
+- Stream test results vs file decode? (Run pending.)
+- FARGAN re-warm between overs: the streaming helper warms FARGAN once at open (same as rade_rx_wav). Whether FreeDV GUI re-inits FARGAN on each new sync is unverified (hypothesis); revisit if the start of later overs sounds wrong.
+- Real-radio input level: x4.0 scale assumes the QMX's USB audio level is similar to the recording; live band was about -47 dBFS. V1 has no AGC. May need a gain control or level meter (hypothesis until tested).
+- Peter results doc: cc list? Add the 63x result?
+- Which audio approaches did Peter's iPhone attempt rule out? (Awaiting reply.)
+- On-air callsign (EOO text): bits are now saved per over (szc_rx_last_eoo_bits) but the text format is unknown; ask David/Peter for a BSD version or spec of rade_text.
+- Lee BX4ACP collaboration / license?
+- iCloud duplicate folders ("opus 2", "build_opus-prefix 2", "src 2"): check before deleting.
+- AirPods pick surviving relaunch/unplug? Wired headphones (blocked by speechOutputCheck today)?
+- FT-891 + Digirig Data VOX? VOX attack/hang vs RADE overs? RADE through QMX polar SSB?
+- Domain/trademark for "SkipZone Comms"? GitHub (private) push? Xcode "recommended settings" contents?
 
 ## Next Steps (first step only is required)
-1. Sal runs the first commit from the repo root: `git add -A`, `git status --short` (check the PDFs and vendor/ are NOT listed), `git commit -m "Phase 0 complete: on-device RADE decode at 63x real time"`.
-2. Phase 1 design (propose before coding, get Sal's OK): streaming C helper (szc_rx_open / szc_rx_push 8 kHz samples / pull 16 kHz speech + sync/SNR/freq offset/EOO), AVAudioEngine input from the radio resampled to 8 kHz, speech out to AirPods (RX route from the audio matrix), status display. Waterfall and FreeDV Reporter after that. One serial audio queue (JS8 lesson).
-3. Update Peter's results doc with the on-device decode; send after the cc decision.
-4. Consider moving the repo out of iCloud Documents.
+1. Sal: Cmd+R on W6SAL (radio unplugged), tap "Stream test (20 ms chunks)", report the card (chunks, ms per chunk, speed, sync %, SNR, EOO, speech out, dropped) and play it.
+2. If it matches: commit ("Phase 1 step 2: streaming receiver matches file decode"), then propose step 3 design (AVAudioEngine input tap on the QMX at the hardware rate → AVAudioConverter to 8 kHz mono → szc_rx_push on one serial audio queue → AVAudioPlayerNode at 16 kHz → AirPods; status line with sync/SNR; route checks from the audio matrix). Ask OK before coding.
+3. Then Phase 1 extras: waterfall, SNR meter, FreeDV Reporter RX reporting.
 
-## Related Project: JS8 Mobile / SkipJS8 (Sal's other iPhone ham app)
-- JS8Call for iPhone (repo ~/programming/js8-mobile), rebranding to SkipJS8 on the MIT JS8Core engine.
-- Proven on air 2026-10-15 with the QMX over USB-C (VOX, no CAT); also worked with FT-891 + Digirig.
-- Lessons to reuse: run every AVAudioSession/engine call on one serial audioQueue (fixed "Hang Risk" warnings); render TX in stereo at the hardware sample rate; uploaded files arrive read-only (chmod u+w); keep git repos out of iCloud-synced folders.
+## Related Project: JS8 Mobile / SkipJS8
+- JS8Call for iPhone (~/programming/js8-mobile), rebranding to SkipJS8 on MIT JS8Core. On air 2026-10-15 with the QMX over USB-C (VOX).
+- Lessons: one serial audioQueue for every AVAudioSession/engine call; render TX in stereo at the hardware sample rate; uploaded files arrive read-only; keep git repos out of iCloud.
 
 ## Gotchas Learned
-- Xcode 27 "New Project" opens "Untitled Project" with a MyApp target on My Mac (no template dialog). Name/location are set on first Cmd+S; the target takes the saved name. Xcode ALSO silently creates a nested .git with an initial commit (no checkbox shown); delete it.
-- Xcode 27's new project is multiplatform (macosx, xros; device family 1,2,7); trim to iphoneos/iphonesimulator and 1,2.
-- Xcode 27 saves projects as project.xcproj (readable text); Info keys are INFOPLIST_KEY_* build settings, so Claude can set them directly (Xcode reloads).
-- Xcode 27 default isolation is MainActor (SWIFT_DEFAULT_ACTOR_ISOLATION) with approachable concurrency: background work needs `nonisolated` functions/structs and Task.detached. This compiled fine in Swift 5 language mode.
-- Xcode 27's Info tab says "Custom macOS Application Target Properties" even for iOS-only targets; ignore it.
-- Opening a lone .swift file in Xcode makes it a Mac file. Always work inside an iOS App project.
-- Xcode wireless debugging works, so the radio can stay in the iPhone's only USB-C port.
-- Swift 6 needs an explicit `import Combine` for `.receive(on:)`. `Array.append` takes one element.
-- Simulators can't see USB audio devices; our static libs are device-only too.
-- iOS 27 reports both the Digirig and the QMX as a WIRED HEADSET (.headsetMic in, .headphones out). Never match on .usbAudio alone.
-- setPreferredInput can return OK while iOS silently keeps another input. Always read currentRoute back.
-- Apple's route picker only lists Bluetooth outputs when the session allows them (.allowBluetoothA2DP). Set it at launch.
-- With a radio plugged in, AirPods only take the output if the user picks them in the route picker.
-- QMX VOX ignores -12 dBFS (0.25); it keys at -0.9 dBFS (0.9) with TX level 85-90%.
-- While the QMX transmits, its USB receive audio goes to about -120 dBFS: a free "radio really keyed" detector.
-- With no radio attached, multiRoute falls back to the loudspeaker. Check the route before sending modem audio; never feed received audio back into the radio.
-- A closed band reads about -85 dBFS from the QMX; a live 40 m band about -47 dBFS.
-- multiRoute: built-in speaker allowed only when no USB/HDMI/LineOut output is connected; input limited to one port.
-- rade_c macOS build needs `brew install cmake autoconf automake libtool sox`; put /opt/homebrew/opt/libtool/libexec/gnubin on PATH. Opus configure downloads a 175 MB model file.
-- On macOS, `cp -Rp` fails on libtool's .libs symlinks; use rsync with excludes.
-- With `set -o pipefail`, `otool | grep -m1` can end a script early; add `|| true`.
-- rade_c's rade_rx_wav takes an 8 kHz real-valued WAV; resample first (sox in.wav -r 8000 -c 1 out.wav).
-- rade_api.h pulls in Opus internals. Never include it from the Swift bridging header; Swift only sees szc_*.h.
-- Static libraries only link the object files the app actually calls, so -lrade -lopus with no calls yet still builds clean.
-- iCloud "dataless" files: Claude's Linux sandbox gets "Resource deadlock avoided" on files iCloud has evicted. Claude's Read/Grep tools on the Mac side still work; Claude can't compile-check C while the repo is in iCloud.
-- Claude's sandbox can't run git in this repo (root .git not readable there); Sal runs git commands.
-- Web fetch is disabled in this Cowork workspace; Sal clones repos on his Mac so Claude can read them in vendor/.
+- Xcode 27 "New Project" opens "Untitled Project" (MyApp target on My Mac); Cmd+S names it. It also silently creates a nested .git with an initial commit; delete it.
+- Xcode 27 new projects are multiplatform; trim to iphoneos/iphonesimulator and device family 1,2.
+- Xcode 27 project.xcproj is readable text; INFOPLIST_KEY_* build settings can be edited directly.
+- Xcode 27 default isolation is MainActor: background work needs `nonisolated` funcs/structs + Task.detached (works in Swift 5 language mode).
+- Files placed in the synced app folder compile automatically, so keep .swift backups OUTSIDE it (SkipZoneComms/backup/).
+- Opening a lone .swift file in Xcode makes it a Mac file. Work inside the iOS project.
+- Xcode wireless debugging works, so the radio can stay in the iPhone's USB-C port.
+- Swift 6 needs `import Combine` for `.receive(on:)`.
+- Simulators can't see USB audio; our static libs are device-only.
+- Radios (Digirig, QMX) appear as WIRED HEADSET (.headsetMic/.headphones). Never match on .usbAudio alone.
+- setPreferredInput can succeed and be ignored; always read currentRoute back.
+- Route picker lists Bluetooth only with .allowBluetoothA2DP set; with a radio plugged in, AirPods win only when picked by hand.
+- QMX VOX keys at -0.9 dBFS (0.9), ignores -12 dBFS. While transmitting its USB RX audio drops to about -120 dBFS.
+- No radio + multiRoute = loudspeaker. Check route before modem audio; never feed RX audio into the radio.
+- Closed band about -85 dBFS from the QMX; live 40 m about -47 dBFS.
+- multiRoute: speaker only when no USB/HDMI/LineOut output; one input port.
+- rade_c macOS build: brew cmake autoconf automake libtool sox; libtool gnubin on PATH; Opus downloads a 175 MB model.
+- macOS `cp -Rp` fails on libtool .libs symlinks (use rsync). pipefail + `otool | grep -m1` needs `|| true`.
+- rade_rx_wav needs 8 kHz real WAV. rade_api.h pulls Opus internals: never in the bridging header.
+- Static libs only link what's called, so -lrade -lopus builds clean before use.
+- rade_c = single RADE context; the file decoder and the streaming receiver each open their own, so don't run both at once (the UI disables both buttons while either runs).
+- iCloud "dataless" files give "Resource deadlock avoided" in Claude's sandbox; Claude's Read/Grep still work. Claude can't compile-check C or run git here; Sal runs builds and git.
+- Web fetch disabled in this workspace; Sal clones repos to vendor/ for Claude to read.
