@@ -1,6 +1,41 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 14, ~12:00 local)
+Date: 2026-11-25 (rewrite 15, ~12:15 local)
+
+## C1 VERIFIED 2026-11-25: built, GPS grid works, Reporter shows Connected (so wss:// TLS to qso.freedv.org WORKS; no ATS exception needed). Sal: "it works great".
+- UI backlog (D) add: move Radio Frequency onto the main Live RX page (Sal).
+- C2 plan proposed (awaiting OK): copy freedv-backend BSD files (rade_text.cpp/.h, ldpc_encode/decode.cpp/.h, HRA_56_56.h) into Spikes/ios-build/helpers/freedv_backend/ (vendor/ untouched), our own no-op ulog.h stub at helpers/util/logging/ulog.h (rade_text includes "../util/logging/ulog.h"); build-ios.sh add-only loop compiling helpers/freedv_backend/*.cpp with clang++ -std=c++17; C wrapper szc_callsign.c/.h: szc_decode_callsign(eoo_bits, n_bits, out, cap) (FreeDV calls rade_text_rx(text, eooOut, rade_n_eoo_bits/2), i.e. symSize = bits/2); app links -lc++; on EOO in processLiveChunk decode → liveStatus lastCallsign + rx_report with callsign; Live RX shows "Last heard: CALL (SNR, time)"; StreamTest also decodes the 2 EOO frames in offair_8k.wav (offline test).
+
+## Feature C1 + GPS grid WRITTEN 2026-11-25 (Sal OK'd; not yet built)
+- Reporter.swift: own Socket.IO/Engine.IO v4 framing over URLSessionWebSocketTask (no 3rd-party lib, no classes); wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket (hypothesis: TLS works; FreeDV uses ws:80); auth role "report", callsign, grid_square, version "SkipZone Comms 0.1", rx_only true, os "iOS x", protocol_version 2; on "connection_successful" sends freq_change/tx_report/message_update; reconnect every 10 s; outbox AsyncStream drained by one sender; Mutex globals reporterShared/reporterRun/reporterSocket. API: reporterStart/Stop, reporterSetFrequency(hz:), reporterSetMessage, reporterSetTransmitting (Phase 2), reporterSendReceive(callsign:snr:).
+- Maidenhead.swift: maidenheadGrid(lat,lon,characters 4/6), isValidGrid, normalizedGrid, currentGridFromGPS (iOS 18 CLServiceSession + CLLocationUpdate.liveUpdates, no delegate; only the grid is kept).
+- StationView.swift (new "Station" tab): callsign, grid (typed or "Use GPS for my grid", 4/6 picker), dial frequency MHz (default 14.236), status message (default "SkipZone Comms (iPhone)"), "Report to qso.freedv.org" toggle (disabled until callsign + valid grid), status line. reporterConfigFromSettings(), startReporterIfEnabled().
+- ContentView: third tab Station; onAppear resumes reporting if it was on.
+- LiveRxView: rx_report (callsign "") every 10 s while in sync.
+- project.xcproj: added INFOPLIST_KEY_NSLocationWhenInUseUsageDescription.
+- Backups: project-20261125.xcproj.bak, ContentView-20261125.swift, LiveRxView-20261125e.swift.
+- Test plan: Station tab → callsign W6SAL, Use GPS (expect CM97xx), freq 14.245, toggle on → status Connected; check qso.freedv.org lists W6SAL with SkipZone Comms version; then bench-test over → RX report appears.
+
+## freedv-backend findings (cloned 2026-11-25 to vendor/freedv-backend, --depth 1)
+- LICENSE: BSD 2-Clause, (c) 2026 Mooneer Salem.
+- src/pipeline/rade_text.cpp/.h (EOO callsign text with FEC), ldpc_encode/decode.cpp, HRA_56_56.h: BSD (Mooneer Salem). Logging via util/logging/ulog.h: MIT (Andrei Gramakov). → The EOO callsign decoder is BSD. ANSWERS the long-open EOO/LGPL question (Lee's copy was LGPL; this upstream one is BSD). API: rade_text_create/destroy, rade_text_generate_tx_string(str → float syms), rade_text_set_rx_callback(on_text_rx_t), rade_text_rx(syms, symSize). Uses CRC + LDPC HRA_56_56.
+- src/util/SocketIoClient.cpp header says GNU (L)GPL 2.1 → do NOT copy; write our own Socket.IO framing.
+- src/reporting/FreeDVReporter.cpp (BSD) protocol, as read:
+  - URL: ws://qso.freedv.org:80/socket.io/?EIO=4&transport=websocket (TLS 443 only when built with ENABLE_TLS_SUPPORT). iOS ATS prefers wss:// (hypothesis: server supports wss since the web UI is https; test).
+  - Engine.IO/Socket.IO frames: server "0{pingInterval,pingTimeout}" open; client "40{auth}" namespace connect; events "42[name, data]"; ping "2" → pong "3".
+  - auth: role "report" (or "report_wo"/"view"), callsign, grid_square, version, rx_only (bool), os, protocol_version 2. Valid only if callsign and grid set.
+  - After "connection_successful": send freq_change {freq: Hz (uint)}, tx_report {mode, transmitting: bool}, message_update {message}.
+  - rx_report {callsign, mode, snr (int)}.
+  - Server events: new_connection, connection_successful, remove_connection, tx_report, rx_report, freq_change, message_update, qsy_request, bulk_update (→ station list/map data with grids).
+  - Also hide_self / show_self.
+
+## Rewrite 15 summary (2026-11-25 ~12:15)
+- Feature B (waterfall) BUILT and WORKS after the FFT fix: RADE block ~0.75-2.3 kHz centered on the 1.5 kHz marker; QMX filter edges ~0.25-2.6 kHz visible; SNR 19.8 dB, offset -9 Hz, first EOO frame counted (FreeDV likely sent W6SAL; bits saved by szc_rx_last_eoo_bits).
+- Sal committed (waterfall/tuning warning/presets) and cloned freedv-gui (--depth 1) into vendor/freedv-gui.
+- Finding: freedv-gui's reporter code is NOT in that repo; it's in freedv/freedv-backend (fetched by cmake/BuildFreeDVBackend.cmake). freedv-gui COPYING header: "Radio integrations and code common to both the FreeDV application and the integrations are licensed under the BSD license" (freedv-gui itself LGPL-2.1). Verify freedv-backend's LICENSE when cloned.
+- Web (freedv-backend PR #84): protocol doc docs/reporting-protocol.md in freedv-backend; Socket.IO v4 / Engine.IO 4 to qso.freedv.org, single namespace, text frames, no acks; client events freq_change (+ optional sideband USB/LSB), tx_report, rx_report (sent per decoded EOO callsign, plus empty-callsign report every 10 s while in sync), message_update ({message}); server also has qsy_request. RADEV2 uses a separate test server.
+- Big side benefit to check: freedv-backend may contain the EOO callsign (rade_text) encode/decode under BSD, which would answer the long-open EOO-format/LGPL question.
+- NEXT: Sal clones freedv/freedv-backend into vendor/; Claude reads LICENSE, docs/reporting-protocol.md, FreeDVReporter.cpp, and any rade_text code; then proposes feature C design (RX reports now, TX-ready, station map from grids).
 
 ## Rewrite 14 summary (2026-11-25 ~12:00)
 - Feature A (tuning warning) BUILT and WORKS (Sal: "It works well"). Test: QMX 100 Hz off → warning showed "off by about -34 Hz" (receiver's offset reading wraps for large errors, so the number isn't the true error; the warning still trips).

@@ -30,6 +30,7 @@ struct LiveRxView: View {
     // receiver is in sync but reports a large frequency offset; warns after ~2 s.
     @State private var offTuneTicks = 0
     @State private var waterfallImage: CGImage? = nil   // ADDED 2026-11-25 (feature B)
+    @State private var lastRxReport = Date.distantPast  // ADDED 2026-11-25 (feature C1)
     private let offTuneLimitHz: Float = 30      // a well-matched pair read 0.2 Hz; the 700 Hz mismatch read -58.8 Hz
     private let offTuneTicksToWarn = 8          // 8 x 250 ms = 2 s
 
@@ -270,6 +271,12 @@ struct LiveRxView: View {
     private func refresh() {
         status = readLiveStatus()
         waterfallImage = makeWaterfallImage(readWaterfallRows())   // ADDED 2026-11-25 (feature B)
+        // ADDED 2026-11-25 (feature C1): like FreeDV, a receive report every 10 s while in sync
+        // (callsign "" until C2 decodes real callsigns). Dropped automatically if reporting is off.
+        if status.running && status.sync && Date().timeIntervalSince(lastRxReport) >= 10 {
+            reporterSendReceive(callsign: "", snr: Int(status.snrDb.rounded()))
+            lastRxReport = Date()
+        }
         // ADDED 2026-11-25 (feature A): track sustained large offsets while in sync.
         if status.running && status.sync && abs(status.freqOffsetHz) > offTuneLimitHz {
             offTuneTicks += 1

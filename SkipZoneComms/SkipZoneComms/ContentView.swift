@@ -9,7 +9,11 @@ struct ContentView: View {
                 .tabItem { Label("Live RX", systemImage: "dot.radiowaves.left.and.right") }
             DecodeTestView()
                 .tabItem { Label("Tests", systemImage: "checklist") }
+            // ADDED 2026-11-25 (feature C1): station settings + FreeDV Reporter
+            StationView()
+                .tabItem { Label("Station", systemImage: "antenna.radiowaves.left.and.right") }
         }
+        .onAppear { startReporterIfEnabled() }   // ADDED 2026-11-25: resume reporting if it was on
     }
 }
 
