@@ -1,8 +1,27 @@
 # SkipZone Comms handoff.md
-Session: 2
-Date: 2026-11-24 (rewrite 4 of session 2)
-Phase: 1 (Receive), step 2 of 3 in test
+Session: 2 (same chat, continued 2026-11-25)
+Date: 2026-11-25 (rewrite 11)
+Phase: 1 (Receive): FIRST LIVE ON-AIR RADE SYNC ON THE iPHONE (2026-11-24 20:22). By-ear confirmation pending. Bench test (FT-891 → QMX) prepared.
 Prompts since last update: 0 of 4
+
+## MILESTONE 2026-11-25 ~10:45 PST: BENCH TEST PASSED (two radios)
+FreeDV 2.4.1 (Mac, Yeti mic) → Digirig → FT-891 (USB, 5 W, dummy load, CAT via Hamlib FT-891 38400) → leakage → QMX (USB, 14.245.00, short wire) → iPhone SkipZone Comms Live RX → Bose. Sal: "It worked between two radios. It sounds good enough to make out."
+- First try at 14.245: SYNC, SNR 17 dB, but speech garbled; cause: FT-891 VFO A was at 14.244.30 (700 Hz off; Hamlib/DATA settings moved it; VFO B showed D-L 14.245.700). Large offsets make RADE lock onto shifted carriers → good SNR, unintelligible speech (displayed offset -58.8 Hz was misleading). Fix: both radios exactly 14.245.000 USB, FreeDV Rig Control "No frequency or mode changes".
+- Earlier at 7.177 with no wire on the QMX: input -75.5 dBFS, sync 1.4%, robotic audio (too weak).
+- Sal's feature ideas (not built, awaiting OK): (1) speech EQ (bass/mid/treble) on decoded audio; (2) radio input "sensitivity" slider. Claude's view: both small; EQ via AVAudioUnitEQ between player and mixer plus a speech volume; input as a gain TRIM (dB) with a target-zone meter, noting gain can't improve SNR (RADE decodes on SNR), it only fixes too-quiet/too-hot radio audio. Also worth considering: a "tuning" warning when SNR is high but speech is garbled (frequency mismatch).
+
+## 2026-11-25 morning
+- Sal connected the FT-891 to the Digirig and shared his "FT-891 Digital Modes Setup Guide" (FT8/JS8: DATA mode, OTHER DISP/SHIFT 1500, DATA IN REAR, CAT 38400, CAT PTT, HF PWR 30).
+- Claude wrote docs/Phase1-Bench-Test-FT891-to-QMX.md: FreeDV (Mac, RADEV1, Yeti mic) → Digirig → FT-891 in plain USB with 11-05 SSB MIC SELECT = REAR, 16-01 HF SSB PWR = 5, into a dummy load → QMX (USB, same freq, no antenna) → iPhone Live RX → Bose. FreeDV: Hamlib Yaesu FT-891, 38400, PTT CAT, "Use USB/LSB instead of DIGU/DIGL", Reporting off, TX Attenuation start -10 dB, ALC just nudged. Frequency: clear spot in 20 m General phone segment, e.g. 14.245 USB. Revert list included (11-05 back to MIC, 16-01 back).
+- Why SSB not DATA on the FT-891: DATA mode's OTHER DISP 1500 offsets the displayed frequency; both radios must show the same carrier frequency.
+- Keep-screen-awake code written last night, not yet built/tested.
+
+## MILESTONE 2026-11-24 20:22 PST
+SkipZone Comms Live RX on iPhone 16 Pro Max, QMX over USB-C, 7.1815 MHz LSB (US RADE net), antenna connected:
+SYNC green, SNR -2.1 dB, freq offset 0.2 Hz, sync 54.2% of symbols, 3.7 s speech decoded of 7.1 s received, input -46.5 dBFS, 0 EOO yet.
+Output was still the QMX (no headphones picked), so speech was correctly MUTED by the safety check ("Pick your AirPods..."). Next: pick the Bose and listen.
+Same evening, official FreeDV 2.4.1 on the Mac with the same QMX also synced (SNR 4 dB) and Sal heard voices.
+Root cause of earlier silence: QMX stuck state; fixed by power-cycling the QMX and replugging USB (not propagation, not our code).
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.
@@ -13,124 +32,161 @@ Prompts since last update: 0 of 4
 - This file wins over other notes unless Sal says otherwise.
 
 ## Where We Stopped (pick up here)
-- Phase 0 DONE and committed (b359ba9, 38 files, "Phase 0 complete: on-device RADE decode at 63x real time").
-- Phase 1 plan (Sal OK'd): (1) streaming C helper → (2) simulated live test (WAV in 20 ms chunks) → (3) real radio via AVAudioEngine → AirPods.
-- Step 1 DONE: szc_rade_rx_stream.c/.h written; build-ios.sh rebuilt clean (Sal confirmed).
-- Step 2 CODE WRITTEN, NOT YET RUN: bridging header +1 line, new StreamTest.swift, DecodeTestView.swift gained an orange "Stream test (20 ms chunks)" button + card (and a ScrollView wrapper). Backups in SkipZoneComms/backup/.
-- NEXT: Sal builds and runs on W6SAL (radio unplugged), taps Stream test, compares with the Decode card. Pass = speech ≈ 55.0 s (maybe ~0.1 s less), sync ≈ 92%, SNR ≈ 28 dB, 2 EOO, 0 dropped, sounds the same.
+- Live RX on the iPhone works end to end (route, safety, 48 kHz 2 ch) but never synced on air tonight (7.1815 LSB net, then 20 m).
+- A/B check started: QMX plugged into the Mac running official FreeDV 2.4.1 (RADEV1, No PTT/CAT, playback External Headphones, mic Yeti, reporting W6SAL/CM97bg suggested). FreeDV ALSO shows no sync, a mostly BLACK waterfall (a few broadband streaks in the first ~17 s, then dark) and a near-empty Level meter → FreeDV is getting little/no audio from the QMX.
+- Ruled out by Sal's tests: QMX mode (LSB ↔ Digi: no change); AGC Threshold S 8 → 0 (no change; Claude asked Sal to restore 8).
+- Odd: turning QMX VOX OFF made the FreeDV waterfall disappear completely (hypothesis: QMX menu changes briefly reset its USB audio and FreeDV lost the stream).
+- After Stop/Start Modem + Switch to Analog (FreeDV freq box 7.0830): waterfall still black with short broadband streaks every few seconds spanning ~150 Hz-2.7 kHz (clicks/static crashes through the SSB filter), Level meter near empty. Antenna IS connected. Sal now hears NO audio at all in Analog ("not getting any audio out of my speakers now").
+- Conclusion so far: the problem is the QMX → computer audio path (or QMX state), not SkipZone Comms. Sal pivoted: "How do I get more audio out of the radio?"
+- Web search could NOT confirm a QMX menu setting for USB receive audio level (groups.io thread "QMX no / very low receive audio in WSJT-X" exists; fix not readable here). Forum notes: QMX audio devices can come up muted on a computer; power the QMX on first, then reconnect USB.
+- NEXT (step 1 given): reset to known good: power-cycle the QMX, then unplug/replug USB, restart FreeDV (Tools > Audio Config if devices changed), Analog mode, listen for band hiss.
+- Known-good baseline to compare: QMX + iPhone + iFTx (FT8 on 7.074, Digi mode) worked before; our app read -51.8 dBFS band noise at 19:02.
+- Reporter at ~20:10: active PNW RADE net on 160 m (1.870; AB7LK, W4XA, WB7BHN, K7YAY, KG7ZA, SNR 6-17) — QMX (not QMX+) likely lacks 160 m; Japanese stations on 7.167.
+- Option 2 (FreeDV + FT-891/Digirig into a dummy load → QMX + iPhone) still planned for tomorrow.
+- Commits: b359ba9 confirmed. Phase 1 step 2 commit unconfirmed. Step 3 uncommitted (WIP commit suggested).
 
 ## Current Goal
-Prove the streaming receiver matches the file decoder (step 2), then wire the QMX live (step 3). Phase 1 exit: decode an on-air RADE signal (QMX on 40 m) or a KiwiSDR recording.
+Get a healthy QMX receive level into FreeDV (Mac) and SkipZone Comms (iPhone), then prove a RADE decode (on air or local).
+
+## QMX + FreeDV settings (FreeDV "Getting Started – QMX" page, uploaded 2026-11-24)
+- Use USB/LSB by band convention; NOT Digi mode (Digi = FSK only).
+- Audio and CAT over USB; ports come up named correctly. Mac: QMX CAT likely /dev/tty.usbmodem1101; /dev/tty.usbserial-211420 likely the Digirig's CP2102 (Serial PTT, Use RTS = Digirig settings for the FT-891).
+- Hamlib CAT: Rig Model "QRPLabs QMX", serial rate MUST be set (115200 shown) even though it's virtual; PTT uses CAT.
+- Tools → Options → Rig Control: check "Use USB/LSB instead of DIGU/DIGL", or the QMX switches to Digi on transmit.
+- QMX transmit audio source for SSB must be USB, not Mic: QMX Menu > SSB > Input = USB. (Key for Phase 2 TX from the iPhone.)
+- QMX applies AGC and EQ to TX audio by default; turning off may help but reportedly not required.
+- FreeDV TX Attenuation works on the QMX (-3 dB ≈ half power).
+- Weak/no waterfall fix: set the QMX AGC threshold to 0.
+
+## QRP Labs QMX mini: DEFAULT AGC settings (Sal's radio, read 2026-11-24, before any change)
+| Setting | Default value |
+| --- | --- |
+| AGC | On |
+| Threshold S | 8 |
+| Slope dB per dB | 80 |
+| Noise filter | 10 |
+| Hang time | 80 |
+| Smooth samples | 50 |
+| Recovery dB/s | 10 |
+| Sample blocks | 2 |
+| S9 sounds like S9 | (listed by Sal; value as shown on the radio) |
+| AGC Display | On |
+| AGC dB per bar | 3 |
+Restore these values if a change makes things worse.
+
+## Settings to change for FreeDV / SkipZone Comms (2026-11-24)
+| Where | Setting | Default / now | Change to | When | Why / source |
+| --- | --- | --- | --- | --- | --- |
+| QMX AGC | Threshold S | 8 | 0 | Now (RX) | FreeDV QMX page: fixes no/very weak waterfall |
+| QMX AGC | All other AGC values | as above | Leave default | Now | Change one thing at a time |
+| QMX AGC | AGC On/Off | On | Off only if Threshold 0 doesn't help | Fallback | Hypothesis, not documented |
+| QMX | Mode | Digi (was) | LSB on 40 m / USB on 20 m | Now (done) | FreeDV QMX page + manual 2.7 |
+| QMX | RX filter | ? | Widest (about 3 kHz) | Now | FreeDV manual 2.6 (RADE is 1.5 kHz wide) |
+| QMX | VOX | On (Digi use) | Off | RX testing | Our safety choice |
+| QMX | Menu > SSB > Input | ? (Mic?) | USB | Phase 2 (TX) | FreeDV QMX page: SSB audio must come from USB |
+| QMX | TX AGC / EQ | On | Optional Off | Phase 2 (TX) | FreeDV QMX page: "may" help, not required |
+| FreeDV (Mac) | Radio Freq box | 7.1587 | Actual frequency (7.1815) | Now | No CAT, so Reporter shows what you type |
+| FreeDV (Mac) | Radio control | No PTT/CAT | Hamlib "QRPLabs QMX", 115200, PTT = CAT | Phase 2 / CAT | FreeDV QMX page (serial rate must be set) |
+| FreeDV (Mac) | Tools > Options > Rig Control | off | "Use USB/LSB instead of DIGU/DIGL" | With CAT | FreeDV QMX page (else QMX goes Digi on TX) |
 
 ## Headline Results
-### Dual audio path (Phase 0 top risk): RESOLVED for QMX + AirPods, 2026-11-15
-iPhone 16 Pro Max (iOS 27.0.1), QRP Labs QMX over USB-C, AirPods Pro:
-- TX: AVAudioSession .multiRoute, preferred input = built-in mic → IN iPhone mic / OUT QMX. QMX keys via VOX at 0.9 amplitude.
-- RX: .playAndRecord + .allowBluetoothA2DP, preferred input = radio → IN QMX / OUT AirPods, ONLY when the user picks the AirPods by hand in AVRoutePickerView. Live-band level about -47 dBFS.
-- PTT switching: about 0.1 to 0.25 s per route change; AirPods kept 6/6; QMX keyed 6/6. PTT-A vs PTT-B deferred.
-- Ruled out: radio IN + iPhone speaker OUT; radio IN + AirPods chosen automatically; TX in plain playAndRecord.
-### On-device RADE decode (file): WORKS, 2026-11-24
-- RADE V1, offair_8k.wav (60 s): 0.9 s (63.2x real time), sync 92.4%, SNR 28.3 dB, 2 EOO frames, 55.0 s speech (matches the Mac decode). Sal by ear: clear, slightly robotic like C4FM.
+### Dual audio path: RESOLVED, 2026-11-15 (+ Bose NC 700, 2026-11-24)
+- TX: .multiRoute, preferred input built-in mic → IN iPhone mic / OUT QMX (tested in Digi mode with VOX at 0.9; must be redone in SSB mode with QMX SSB Input = USB).
+- RX: .playAndRecord + .allowBluetoothA2DP, preferred input radio → IN QMX / OUT Bluetooth headphones picked by hand.
+### On-device decode, 2026-11-24
+- File decoder: 63.2x, sync 92.4%, SNR 28.3 dB, 2 EOO, 55.0 s speech; clear by ear. PHASE 0 DONE.
+- Streaming receiver: identical results, 0.277 ms per 20 ms chunk.
+- Live RX: running; first band-noise reading -51.8 dBFS (likely taken in Digi mode, before AGC/mode questions).
 
 ## Decisions Made (with date)
-- 2026-11-14: App name SkipZone Comms. App Store name "SkipZone Comms: FreeDV RADE", subtitle "Digital voice for HF radio", tagline "Talk through the skip zone."
-- 2026-11-14: RADE only, no codec2 legacy modes (PLT agreed). Original icon; no FreeDV logo. Free, no ads, no subscription.
-- 2026-11-14: handoff.md rewritten after every 4th prompt, plus at "wrap up".
-- 2026-11-15: Primary test rig QMX (USB-C, VOX). Second rig FT-891 + Digirig.
-- 2026-11-15: RADE library = freedv/rade_c (BSD, V1 + V2). Own build script; vendor/ never modified.
-- 2026-11-24: Skip the RADE Probe; real app with decode-a-WAV as feature #1.
-- 2026-11-24: C code uses the szc_ prefix, plain C types only toward Swift; bridging header includes only szc_*.h.
-- 2026-11-24: Real app at SkipZoneComms/ (bundle com.salvatorepuccimancuso.SkipZoneComms), iPhone/iPad only, iOS 18.0.
-- 2026-11-24: Repo stays in iCloud Documents for now. Skip Xcode's "Update to recommended settings" for now.
-- 2026-11-24: Playback safety rule: refuse to play speech when output is .headphones/.usbAudio/.lineOut (radios look like wired headsets).
-- 2026-11-24: Git ignores vendor/, Spikes/ios-build/work+out, xcuserdata/, .DS_Store, *.keys, and the two reference PDFs.
-- 2026-11-24: Phase 1 in three tested steps (stream helper → simulated live → real radio).
-- 2026-11-24: Streaming receiver input scale = AVAudio float x 4.0 (same as rade_rx_wav's int16 x 2/16384, the real-signal scale RadeAPIUse.md calls hardware-validated). V1 has no input AGC.
-- 2026-11-24: Backups of edited app files go in SkipZoneComms/backup/ (outside the synced target folder, so they don't compile).
+- 2026-11-14: Name SkipZone Comms ("SkipZone Comms: FreeDV RADE", "Digital voice for HF radio", "Talk through the skip zone."). RADE only. Original icon, no FreeDV logo. Free.
+- 2026-11-14: handoff.md rewritten after every 4th prompt + at "wrap up"/session end.
+- 2026-11-15: Primary rig QMX (USB-C). Second rig FT-891 + Digirig. RADE library freedv/rade_c (BSD). Own build script; vendor/ never modified.
+- 2026-11-24: Real app; szc_ prefix; bridging header only szc_*.h; iPhone/iPad, iOS 18.0; bundle com.salvatorepuccimancuso.SkipZoneComms.
+- 2026-11-24: Repo stays in iCloud for now. Skip Xcode "recommended settings" for now.
+- 2026-11-24: Playback safety: speech muted when output is radio-like; radio input never wired to output.
+- 2026-11-24: Git ignores vendor/, Spikes/ios-build/work+out, xcuserdata/, .DS_Store, *.keys, two reference PDFs.
+- 2026-11-24: Phase 1 in three tested steps; stream input scale x4.0; backups in SkipZoneComms/backup/.
+- 2026-11-24: Live RX design: no class (LiveRx struct + free functions, rxQueue, Mutex/Atomic, 0.3 s jitter buffer). Tabs Live RX + Tests.
+- 2026-11-24: RADE uses SSB mode (LSB < 10 MHz, USB above), never QMX Digi.
+- 2026-11-24: Diagnose with official FreeDV on the Mac as the reference receiver (A/B) before blaming our code.
+
+## FreeDV Reporter calling frequencies (2026-11-24)
+- 160 m 1.870 LSB | 80 m 3.625, 3.643, 3.693, 3.697, 3.803 LSB | 60 m 5.4035, 5.3685 USB
+- 40 m 7.177, 7.197 LSB | 20 m 14.236 USB (most common), 14.240 | 17 m 18.118 | 15 m 21.313 | 12 m 24.933 | 10 m 28.330, 28.720 USB | QO-100 10489.640 USB
+- Observed live: US net 7.1815 LSB (Tuesday evening); 7.083 (VK/ZL); 7.180/7.192 (Japan).
+- App idea (not requested): built-in band/frequency picker for Scouts/JOTA.
 
 ## Status
-- Done (2026-11-14): PLT blessing; repo + handoff.md; studied Lee's RADE_decode (read only); asked Peter which audio approaches he ruled out.
-- Done (2026-11-15): Route Probe v1-v3 + runs 1-4; audio matrix; Peter results doc drafted; rade_c license audit (all BSD); Mac decode by ear; iPhone libraries built.
-- Done (2026-11-24):
-  - szc_rade_decode_file.c/.h (whole-file decoder) built into librade.a.
-  - Real Xcode project created + configured; decode test screen; on-device decode 63.2x; Sal by-ear OK. PHASE 0 DONE.
-  - .gitignore; nested .git folders removed; first commit b359ba9.
-  - Phase 1 step 1: szc_rade_rx_stream.c/.h written; libraries rebuilt clean.
-  - Phase 1 step 2 code: StreamTest.swift + view changes + bridging header line.
-- In progress: Phase 1 step 2 run on device.
-- Blocked: reusing any of Lee's Swift code (needs his OK and a license answer).
+- Done (2026-11-14/15): PLT blessing; Lee's app studied; Route Probe runs 1-4; audio matrix; license audit; Mac decode; iPhone libraries.
+- Done (2026-11-24): file decoder; real Xcode project; on-device decode; PHASE 0 DONE; .gitignore; commit b359ba9; Phase 1 steps 1-2 verified; step 3 built and running; FreeDV 2.4.1 installed on the Mac and set up for RX-only A/B.
+- Done (2026-11-24, 20:22): FIRST LIVE ON-AIR RADE SYNC in SkipZone Comms on the iPhone (details in MILESTONE above). QMX audio issue resolved by power cycle + USB replug.
+- In progress: by-ear confirmation with the Bose; commit.
+- Blocked: Lee's Swift code.
 
 ## Environment
-- Mac: Apple Silicon MacBook Pro, Xcode 27.2, AppleClang 21, iPhoneOS 27.2 SDK, Homebrew cmake 4.5.0, autoconf 2.73, automake 1.20, libtool 2.6.2, sox 14.4.2.
-- Test devices: iPhone 16 Pro Max "W6SAL" (iOS 27.0.1); Sal's iPad (iOS 27.0.1).
-- Radios: QMX ("QMX Transceiver"): Digi mode, VOX on, Standard audio, TX level 85-90%. FT-891 + Digirig Mobile. Dummy load for TX; antenna for RX only.
-- Headphones: AirPods Pro (A2DP).
-- Signing: team SALVATORE PUCCI MANCUSO (AR5FW4UAS7); bundle prefix com.salvatorepuccimancuso.
-- Repo: ~/Documents/Personal/Sal/programming/SkipZoneComms (branch main; HEAD b359ba9). iCloud-synced.
+- Mac: Apple Silicon MacBook Pro, Xcode 27.2, iPhoneOS 27.2 SDK, Homebrew build tools, FreeDV 2.4.1 (installed 2026-11-24). Mic: Yeti Stereo Microphone. Headphones on Mac: "External Headphones".
+- Test devices: iPhone 16 Pro Max "W6SAL" (iOS 27.0.1); iPad (iOS 27.0.1).
+- Radios: QMX ("QMX Transceiver", 48 kHz stereo USB audio, latest SSB firmware). FT-891 + Digirig Mobile. Dummy load.
+- Headphones: AirPods Pro; Bose NC 700.
+- Repo: ~/Documents/Personal/Sal/programming/SkipZoneComms (main). iCloud-synced.
 
 ## Files and Code Map
 - handoff.md; .gitignore.
-- SkipZoneComms/SkipZoneComms.xcodeproj/project.xcproj (backup SkipZoneComms/project-20261124.xcproj.bak).
-- SkipZoneComms/backup/: DecodeTestView-20261124.swift, SkipZoneComms-Bridging-Header-20261124.h (pre-step-2 copies).
-- SkipZoneComms/SkipZoneComms/ (synced folder; files dropped in join the target):
-  - MyApp.swift (@main), ContentView.swift (shows DecodeTestView).
-  - DecodeTestView.swift: Decode button + card; ADDED stream test button + card, startStreamTest(), streamResultsView(); body wrapped in ScrollView. Shared playSpeech(path:) with the radio safety check.
-  - DecodeTest.swift: DecodeReport, decodeBundledTestWav(), decodeErrorText(), speechOutputCheck().
-  - StreamTest.swift: StreamReport, streamBundledTestWav(chunk:) (AVAudioFile → floats → szc_rx_push in 160-sample chunks → tmp/streamed_offair_16k.wav).
-  - SkipZoneComms-Bridging-Header.h: szc_rade_decode_file.h + szc_rade_rx_stream.h.
-  - offair_8k.wav: 60 s off-air RADE clip.
-- Spikes/ios-build/helpers/:
-  - szc_rade_decode_file.c/.h: szc_rade_decode_wav(in, out, use_v2, &result).
-  - szc_rade_rx_stream.c/.h: opaque szc_rx; szc_rx_open(use_v2), szc_rx_close, szc_rx_speech_cap(rx, n_in), szc_rx_push(rx, in_8k, n, speech_16k, cap, &status) (input FIFO to rade_nin, FARGAN 5-frame warm-up once, float speech out, status = sync/SNR/foff/eoo/dropped + totals), szc_rx_last_eoo_bits, szc_write_speech_wav. One handle, one thread; one receiver open at a time (rade_c single context).
-- Spikes/ios-build/build-ios.sh (auto-builds helpers/*.c into librade.a; copies helpers/*.h to out/include).
-- Spikes/RouteProbe*, Spikes/backup/, Spikes/logs/; docs/Phase0-Audio-Matrix.md, docs/License-Audit-rade_c.md.
-- vendor/rade_c (@ 77980d6; RadeAPIUse.md documents the C API), vendor/radae_nopy. Git-ignored.
-- Local-only PDFs: "FreeDV for iPhone and iPad.pdf", USER_MANUAL.pdf.
+- SkipZoneComms/SkipZoneComms.xcodeproj/project.xcproj (backup SkipZoneComms/project-20261124.xcproj.bak); SkipZoneComms/backup/.
+- SkipZoneComms/SkipZoneComms/: MyApp.swift; ContentView.swift (tabs); LiveRx.swift; LiveRxView.swift; DecodeTestView.swift; DecodeTest.swift; StreamTest.swift; SkipZoneComms-Bridging-Header.h; offair_8k.wav.
+- Spikes/ios-build/helpers/: szc_rade_decode_file.c/.h; szc_rade_rx_stream.c/.h. Spikes/ios-build/build-ios.sh.
+- Spikes/RouteProbe*, Spikes/backup/, Spikes/logs/; docs/Phase0-Audio-Matrix.md, docs/License-Audit-rade_c.md, docs/Phase1-Bench-Test-FT891-to-QMX.md (bench test checklist, 2026-11-25).
+- Upload 2026-11-25: "FT-891 Digital Modes Setup Guide.md" (Sal's FT8/JS8 settings for FT-891 + Digirig DR-891).
+- vendor/rade_c (@ 77980d6), vendor/radae_nopy (git-ignored).
+- Local-only PDFs: "FreeDV for iPhone and iPad.pdf", USER_MANUAL.pdf (sections 2.6, 2.7, 16.8 read).
+- Uploads this session: "(91) FreeDV Reporter.pdf"; "Getting Started – QMX _ FreeDV.pdf" (settings summarized above).
 - Claude doc for Peter: https://claude.ai/artifact/HwFuYoSbmoEvA6xhoTtrAd (draft).
 
 ## Open Questions (who said what)
-- Stream test results vs file decode? (Run pending.)
-- FARGAN re-warm between overs: the streaming helper warms FARGAN once at open (same as rade_rx_wav). Whether FreeDV GUI re-inits FARGAN on each new sync is unverified (hypothesis); revisit if the start of later overs sounds wrong.
-- Real-radio input level: x4.0 scale assumes the QMX's USB audio level is similar to the recording; live band was about -47 dBFS. V1 has no AGC. May need a gain control or level meter (hypothesis until tested).
-- Peter results doc: cc list? Add the 63x result?
-- Which audio approaches did Peter's iPhone attempt rule out? (Awaiting reply.)
-- On-air callsign (EOO text): bits are now saved per over (szc_rx_last_eoo_bits) but the text format is unknown; ask David/Peter for a BSD version or spec of rade_text.
-- Lee BX4ACP collaboration / license?
-- iCloud duplicate folders ("opus 2", "build_opus-prefix 2", "src 2"): check before deleting.
-- AirPods pick surviving relaunch/unplug? Wired headphones (blocked by speechOutputCheck today)?
-- FT-891 + Digirig Data VOX? VOX attack/hang vs RADE overs? RADE through QMX polar SSB?
-- Domain/trademark for "SkipZone Comms"? GitHub (private) push? Xcode "recommended settings" contents?
+- Does setting the QMX AGC threshold to 0 restore a normal waterfall/level in FreeDV? Then in our app? (Next test.)
+- FreeDV "Switch to Analog": band noise or silence? (Asked; unanswered.) If silence even after AGC change: check macOS Privacy & Security → Microphone for FreeDV, and Audio MIDI Setup input volume for QMX Transceiver.
+- Should our app show a "low input level" warning (e.g. below about -70 dBFS) and/or offer a gain trim? (Idea, after diagnosis.)
+- Phase 2 (TX) via QMX SSB: QMX SSB Input = USB; VOX keying from USB audio in SSB mode?; TX level; CAT PTT over USB serial from iOS (open feasibility question).
+- FARGAN re-warm between overs; band-audio monitor toggle; "Hang risk" from session calls on main.
+- Commit status (step 2 unconfirmed, step 3 uncommitted).
+- Peter doc cc list + new results; Peter's iPhone dead ends; EOO text format; Lee collaboration.
+- iCloud duplicate folders; Bluetooth pick persistence; wired headphones; FT-891 Data VOX; VOX attack/hang; domain/trademark; GitHub; Xcode recommended settings.
+
+## Session 2 ended 2026-11-24 ~20:30 (Sal resumes in the morning)
+- New feature request from Sal: the screen must NOT auto-lock while receiving. Sal OK'd; WRITTEN 2026-11-24 (not yet built/tested): LiveRxView.swift now imports UIKit and sets UIApplication.shared.isIdleTimerDisabled = true after a successful Start, false on Stop and on leaving the Live RX tab. Backup: SkipZoneComms/backup/LiveRxView-20261124.swift. (UIKit import needed because SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES hides transitive imports.) Later option: a "Keep screen on" toggle; background audio (UIBackgroundModes audio) is a separate, bigger decision (Lee's app does background capture).
+- Why it matters: without background audio mode, iOS suspends the app when the screen locks, which stops Live RX.
 
 ## Next Steps (first step only is required)
-1. Sal: Cmd+R on W6SAL (radio unplugged), tap "Stream test (20 ms chunks)", report the card (chunks, ms per chunk, speed, sync %, SNR, EOO, speech out, dropped) and play it.
-2. If it matches: commit ("Phase 1 step 2: streaming receiver matches file decode"), then propose step 3 design (AVAudioEngine input tap on the QMX at the hardware rate → AVAudioConverter to 8 kHz mono → szc_rx_push on one serial audio queue → AVAudioPlayerNode at 16 kHz → AirPods; status line with sync/SNR; route checks from the audio matrix). Ask OK before coding.
-3. Then Phase 1 extras: waterfall, SNR meter, FreeDV Reporter RX reporting.
+0. Sal: work through docs/Phase1-Bench-Test-FT891-to-QMX.md section A (note current FT-891 11-05 and 16-01 values) then B onward.
+1. Sal: Cmd+R on W6SAL; confirm the screen stays on while Live RX runs and auto-locks normally after Stop. Test plan (Sal, 2026-11-24): 20 m DAYTIME, 14.236 MHz USB (QMX in USB, AGC on, VOX off; check FreeDV Reporter for activity; power-cycle QMX + replug USB if audio goes silent).
+2. Sal: in Live RX tap Choose headphones → Bose NC 700, keep receiving (7.1815 LSB evenings, 14.236 USB daytime), confirm intelligible speech by ear; note SNR/sync and whether EOO increments at the end of overs.
+3. Commit: "Phase 1 step 3: first live on-air RADE decode on iPhone (QMX, 7.1815 LSB)".
+4. Update Peter's results doc (on-device decode, streaming, live on-air sync); decide cc list; tell PLT it works (they offered an alternative-software listing once something works).
+5. Phase 1 extras: waterfall, SNR meter, FreeDV Reporter RX reporting; consider a "low input level" hint and optional gain trim (QMX band noise is quiet; signals bring the level up).
+6. Option 2 (dummy-load local test) now optional; still useful as a repeatable bench test and Phase 2 prep.
+
+## QMX receive-audio notes (2026-11-24)
+- QMX USB audio runs very quiet on plain band noise (FreeDV waterfall black between signals); a transmitting station fills the waterfall (incl. surrounding noise). Normal for this setup; RADE decodes on SNR, not loudness.
+- AGC must stay ON (AGC off → no audio to the computer at all). AGC Threshold S 8 → 0 made no difference; restored to 8.
+- macOS offers no input volume control for the QMX (fixed digital level). iOS has none either.
+- If audio goes silent after QMX menu changes: power-cycle the QMX and replug USB.
 
 ## Related Project: JS8 Mobile / SkipJS8
-- JS8Call for iPhone (~/programming/js8-mobile), rebranding to SkipJS8 on MIT JS8Core. On air 2026-10-15 with the QMX over USB-C (VOX).
-- Lessons: one serial audioQueue for every AVAudioSession/engine call; render TX in stereo at the hardware sample rate; uploaded files arrive read-only; keep git repos out of iCloud.
+- ~/programming/js8-mobile; on air 2026-10-15 with the QMX (Digi mode, VOX). Lessons: one serial audioQueue; TX stereo at hardware rate; uploads read-only; repos out of iCloud.
 
 ## Gotchas Learned
-- Xcode 27 "New Project" opens "Untitled Project" (MyApp target on My Mac); Cmd+S names it. It also silently creates a nested .git with an initial commit; delete it.
-- Xcode 27 new projects are multiplatform; trim to iphoneos/iphonesimulator and device family 1,2.
-- Xcode 27 project.xcproj is readable text; INFOPLIST_KEY_* build settings can be edited directly.
-- Xcode 27 default isolation is MainActor: background work needs `nonisolated` funcs/structs + Task.detached (works in Swift 5 language mode).
-- Files placed in the synced app folder compile automatically, so keep .swift backups OUTSIDE it (SkipZoneComms/backup/).
-- Opening a lone .swift file in Xcode makes it a Mac file. Work inside the iOS project.
-- Xcode wireless debugging works, so the radio can stay in the iPhone's USB-C port.
-- Swift 6 needs `import Combine` for `.receive(on:)`.
-- Simulators can't see USB audio; our static libs are device-only.
-- Radios (Digirig, QMX) appear as WIRED HEADSET (.headsetMic/.headphones). Never match on .usbAudio alone.
-- setPreferredInput can succeed and be ignored; always read currentRoute back.
-- Route picker lists Bluetooth only with .allowBluetoothA2DP set; with a radio plugged in, AirPods win only when picked by hand.
-- QMX VOX keys at -0.9 dBFS (0.9), ignores -12 dBFS. While transmitting its USB RX audio drops to about -120 dBFS.
-- No radio + multiRoute = loudspeaker. Check route before modem audio; never feed RX audio into the radio.
-- Closed band about -85 dBFS from the QMX; live 40 m about -47 dBFS.
-- multiRoute: speaker only when no USB/HDMI/LineOut output; one input port.
-- rade_c macOS build: brew cmake autoconf automake libtool sox; libtool gnubin on PATH; Opus downloads a 175 MB model.
-- macOS `cp -Rp` fails on libtool .libs symlinks (use rsync). pipefail + `otool | grep -m1` needs `|| true`.
-- rade_rx_wav needs 8 kHz real WAV. rade_api.h pulls Opus internals: never in the bridging header.
-- Static libs only link what's called, so -lrade -lopus builds clean before use.
-- rade_c = single RADE context; the file decoder and the streaming receiver each open their own, so don't run both at once (the UI disables both buttons while either runs).
-- iCloud "dataless" files give "Resource deadlock avoided" in Claude's sandbox; Claude's Read/Grep still work. Claude can't compile-check C or run git here; Sal runs builds and git.
-- Web fetch disabled in this workspace; Sal clones repos to vendor/ for Claude to read.
+- QMX default settings can give FreeDV no/very weak waterfall; fix reported by FreeDV: QMX AGC threshold = 0. (Being verified.)
+- QMX Digi mode = single carrier (FT8/FT4/JS8 only); RADE needs SSB mode. QMX SSB TX audio source must be set to USB (Menu > SSB > Input).
+- FreeDV with Hamlib "QRPLabs QMX" needs an explicit serial rate and "Use USB/LSB instead of DIGU/DIGL".
+- FreeDV sideband = SSB convention. 7.1815 LSB = busy US evening net.
+- Evening 40 m into the Bay Area can be unreadable even for full stations (W6DJ); use a reference receiver (FreeDV) or a local signal before blaming code.
+- Xcode 27: Untitled Project → Cmd+S; nested .git (delete); multiplatform by default; project.xcproj editable.
+- Default MainActor isolation: audio callbacks from nonisolated functions; no captured-var mutation in AVAudioConverter input block.
+- Keep .swift backups outside the synced app folder.
+- QMX USB audio = 48 kHz 2 ch. Live RX silent until sync. Orange status-bar dot = input in use.
+- Radios appear as WIRED HEADSET; read the route back after setPreferredInput. Bluetooth needs .allowBluetoothA2DP + manual pick.
+- QMX VOX (Digi mode) keys at -0.9 dBFS; RX audio about -120 dBFS while transmitting.
+- Never feed RX audio into the radio.
+- rade_c build/script gotchas (brew tools, gnubin, rsync, || true); rade_api.h never in the bridging header; rade_c single context.
+- iCloud "dataless" files block Claude's sandbox (Read/Grep/PDF pages work); Sal runs builds and git. Web fetch disabled; WebSearch works.
