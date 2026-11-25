@@ -52,6 +52,7 @@ struct StationView: View {
     @State private var gpsBusy = false
     @State private var gpsNote = ""
     @State private var shared = ReporterShared()
+    @FocusState private var keyboardUp: Bool   // ADDED 2026-11-25: lets the Done button close the keyboard
 
     var body: some View {
         NavigationStack {
@@ -92,6 +93,7 @@ struct StationView: View {
                 Section("Radio frequency (dial, MHz)") {
                     TextField("14.236", text: $frequencyMHz)
                         .keyboardType(.decimalPad)
+                        .focused($keyboardUp)   // ADDED 2026-11-25
                     Text("The iPhone can't read the radio's dial yet, so type what the radio shows.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -117,6 +119,21 @@ struct StationView: View {
                 }
             }
             .navigationTitle("Station")
+            // ADDED 2026-11-25: the number pad has no return key, so add a Done button above
+            // the keyboard, and let a drag on the form dismiss it too.
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        keyboardUp = false
+                        // Also closes the keyboard for the other text fields on this form.
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                                        to: nil, from: nil, for: nil)
+                    }
+                    .bold()
+                }
+            }
         }
         .onChange(of: reportingOn) {
             if reportingOn { startReporting() } else { reporterStop() }

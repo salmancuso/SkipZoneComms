@@ -52,6 +52,33 @@ nonisolated func normalizedGrid(_ grid: String) -> String {
     return head + tail
 }
 
+// ADDED 2026-11-25 (feature C3): grid square → map position (center of the square).
+// Accepts 4, 6 or longer grids (Reporter sometimes shows 8-10 characters); uses the first 6 or 4.
+nonisolated func gridCenter(_ grid: String) -> (latitude: Double, longitude: Double)? {
+    let trimmed = grid.trimmingCharacters(in: .whitespaces)
+    let use: String
+    if trimmed.count >= 6, isValidGrid(String(trimmed.prefix(6))) {
+        use = String(trimmed.prefix(6))
+    } else if trimmed.count >= 4, isValidGrid(String(trimmed.prefix(4))) {
+        use = String(trimmed.prefix(4))
+    } else {
+        return nil
+    }
+    let g = Array(use.uppercased())
+    guard let a = g[0].asciiValue, let b = g[1].asciiValue,
+          let c = g[2].wholeNumberValue, let d = g[3].wholeNumberValue else { return nil }
+    var lon = Double(a - 65) * 20 + Double(c) * 2 - 180
+    var lat = Double(b - 65) * 10 + Double(d) - 90
+    if g.count == 6, let e = g[4].asciiValue, let f = g[5].asciiValue {
+        lon += Double(e - 65) * (2.0 / 24) + (1.0 / 24)      // subsquare is 5' wide; add half
+        lat += Double(f - 65) * (1.0 / 24) + (0.5 / 24)      // 2.5' tall; add half
+    } else {
+        lon += 1                                              // center of a 2° x 1° square
+        lat += 0.5
+    }
+    return (lat, lon)
+}
+
 enum GridLookupError: Error {
     case denied
     case unavailable

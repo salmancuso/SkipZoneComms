@@ -1,11 +1,47 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 17, ~13:55 local)
+Date: 2026-11-25 (rewrite 19, ~14:20 local)
+
+## Fixes VERIFIED 2026-11-25 ~14:25: Done button works; red me→transmitter lines gone. No shots seen (quiet band; shots only fire on named rx_reports, i.e. after a decoded End of Over).
+- D (UI pass) design proposed, awaiting OK: (1) Live RX: frequency + band/calling-frequency quick picker on the main page (synced with Station tab + Reporter freq_change); (2) headphones row shows the actual connected output (icon + name + "connected", warning if it's the radio); (3) presets as a drop-down menu; (4) tuning warning wording "Tuning looks off (receiver reads N Hz)"; (5) Hang Risk cleanup: AVAudioSession calls on one serial audio queue; (6) Live RX layout: status pill + Last heard up top, waterfall, then collapsible "Details" and "Audio" sections; (7) Station tab note: don't report from FreeDV and SkipZone Comms under the same callsign at once.
+
+## Rewrite 19: two fixes WRITTEN (Sal OK'd "Yes"; not yet built)
+- StationView: @FocusState on the frequency field + keyboard toolbar "Done" (also sends resignFirstResponder so it closes the keyboard for any field) + .scrollDismissesKeyboard(.interactively). Backup StationView-20261125.swift.
+- MapView: removed red me→transmitter MapPolylines (left a REMOVED comment). Backup MapView-20261125b.swift.
+- Still waiting for the rest of Sal's cut-off sentence about "something that indicates a signal went...".
+- Current tab set: Live RX, Tests, Map, Station. Remaining plan: D UI pass (frequency on Live RX, presets drop-down, clear headphones display, tuning wording, Hang Risk cleanup, help note: don't report from FreeDV and SkipZone Comms with the same call at once) → E Phase 2 (TX) planning.
+- Commits pending confirmation: C2, C3, game mode.
+
+## Game mode BUILT 2026-11-25 14:11: works (Sal sees sonar rings and shot animation; 56 stations, 1 transmitting).
+- BUG 1 (Sal): Station tab frequency field uses the decimal pad, which has no Done/return → keyboard can't be dismissed. Proposed fix: @FocusState + keyboard toolbar "Done" button (+ .scrollDismissesKeyboard(.interactively) on the Form).
+- BUG 2 (Sal): red line from ME to the transmitting station (e.g. VK3KQT) reads as "W6SAL is transmitting to them", which is wrong. Proposed fix: remove the red me→transmitter lines; transmitting is shown by wobble + ripple, and cyan shots show who actually heard whom.
+- Both proposed, awaiting Sal's OK. Sal's message was cut off ("something that indicates a signal went...").
+
+## Map GAME MODE WRITTEN 2026-11-25 (Sal: "yeah buddy"; not yet built)
+- MapEffects.swift (new): shot timing (flight 0.6 s, hit 1.0 s, fade from 2 s, gone at 3 s), greatCirclePoint/greatCirclePath (geodesic interpolation), StationPin view (transmitting = phaseAnimator wobble ±10° + outgoing ripple; hit = pop scale up to 1.6x in 0.3 s + cyan sonar ring + "+N dB" label rising/fading).
+- StationMap.swift: MapShot {id, fromCallsign, toSid (nil = me), toCallsign, snr, start}; mapShots Mutex; queueMapShot (dedupe same from+to within 2 s, keep 20, expire 3 s); readMapShots; rx_report with non-empty callsign (and sender != receiver) queues a shot to that receiver.
+- LiveRx.swift: our own EOO decode queues a shot to me (toCallsign = Station tab callsign).
+- MapView.swift: pins → StationPin with latestHit(); cyan shot polylines (sender → receiver, growing); our own Reporter row hidden (blue "me" pin instead); loop ~30 fps while shots exist, 4 fps otherwise, station data 1 Hz. Existing red me→transmitter lines kept.
+- Backups: MapView-20261125.swift, StationMap-20261125.swift, LiveRx-20261125d.swift.
+
+## C3 VERIFIED 2026-11-25: builds, map fills with stations, red lines work. Sal: "YES that is awesome."
+- Sal request: video-game style animation: sender shakes → line shoots out → hits receiver → receiver sonar ring / quick bounce.
+- Claude design proposed (awaiting OK): today's red line is ME → transmitting station; true sender→receiver comes from rx_report (receiver sid heard callsign X at SNR) → "shot" events queue (Mutex, last ~20, expire ~3 s; skip empty-callsign reports); transmitting stations wobble (+ outgoing ripple) while tx; shot = geodesic line (MapPolyline contourStyle .geodesic) growing from sender to receiver over ~0.6 s via a ~30 fps loop only while shots are active, then receiver hit = keyframe bounce (scale 1→1.6→1) + expanding fading sonar ring + brief SNR label; our own decodes ("Last heard") shoot from that station to ME. Optional later: sound effect toggle.
+
+## Rewrite 18: feature C3 (Map tab) WRITTEN, not yet built
+- StationMap.swift: ReporterStation struct + reporterStations Mutex table keyed by sid; applyReporterEventJSON(body) handles bulk_update and single events (new_connection, remove_connection, freq_change, tx_report, rx_report (sid = receiver), message_update); callsign→grid memory in UserDefaults "callsignGridCache" (rememberGrid/rememberedGrid, cap 5000); hamBands list + bandName(for:).
+- Reporter.swift: clears table on Engine.IO open and on stop; every "42" event → applyReporterEventJSON. Backup Reporter-20261125.swift.
+- Maidenhead.swift: gridCenter(grid) (4/6, or first 6/4 of longer grids). Backup Maidenhead-20261125.swift.
+- MapView.swift (new "Map" tab, 4th of 5): Apple Maps; blue = me (Station grid), orange = stations, red = transmitting (+ red line from me), gray "(last known)" = last decoded callsign not on the live list, placed from memory; band menu (All/160…10 m) + "Same freq as me" (±3 kHz of Station tab frequency); status line; tap pin → card (freq/band, TX state or last TX, heard X at N dB, message, software version, distance mi/km).
+- ContentView: tabs Live RX, Tests, Map, Station. Backup ContentView-20261125b.swift.
+- Commit status: C2 commit asked, unconfirmed.
 
 ## C2 VERIFIED LIVE 2026-11-25 13:55
 - Bench test (FreeDV/FT-891 → QMX → iPhone): Live RX showed "Last heard: W6SAL · SNR 19.7 dB · 13:55" after XMIT release; EOO frames 1; sync 71.1%. Waterfall showed the over as a saturated red block, band noise after.
-- Not yet checked: Reporter row for W6SAL showing RX callsign W6SAL (self-report) on qso.freedv.org.
+- Reporter check 13:57: only ONE W6SAL row visible: version "FreeDV 2.4.1", 14.2450, CM97bg, Last TX 1:55:27 PM, RX callsign "--" → that's the Mac FreeDV (its Reporting is still on), not SkipZone Comms. Our app's row ("SkipZone Comms 0.1") not visible. Unknown whether the server shows two connections with the same callsign or our reporter dropped. Next: turn off Reporting in Mac FreeDV, check the iPhone Station tab status, transmit again, look for the SkipZone Comms row with RX callsign W6SAL.
 - NEXT: commit C2, then propose C3 (station map).
+- 13:59 with Mac FreeDV reporting OFF: Reporter shows our row: W6SAL, CM97bg, "SkipZone Comms 0.1", 14.2360 MHz (app's frequency field, still the default; radio was on 14.245), "Receive Only", message "SkipZone Comms (iPhone)", TX N/A, RX callsign "--", RX mode RADEV1, SNR 20. → C1 rx_report works. The server apparently shows ONE row per callsign: don't run FreeDV and SkipZone Comms reporting under the same call at once. RX callsign "--" likely because the 10 s empty-callsign reports follow the named one (FreeDV behaves the same; unverified).
+- C3 design proposed (awaiting OK). Server event fields (from freedv-backend FreeDVReporter.cpp handlers): new_connection {sid,last_update,callsign,grid_square,version,rx_only,connect_time}; remove_connection {sid,...}; tx_report {sid,last_update,callsign,grid_square,last_tx,mode,transmitting}; rx_report {sid,last_update,receiver_callsign,receiver_grid_square,callsign,snr,mode}; freq_change {sid,last_update,callsign,grid_square,freq}; message_update {sid,last_update,message}; bulk_update = array of [eventName, args] (replay on connect).
 
 ## Rewrite 17 summary
 - Screenshot confirms C2 stream test: "Callsigns: VK5KVA, VK3TPM"; all other numbers unchanged (sync 92.4%, SNR 28.3 dB, 2 EOO / 180 bits, 55.0 s speech, 0 dropped, 0.283 ms per 20 ms chunk, 70.7x). Callsign decode adds no measurable cost.

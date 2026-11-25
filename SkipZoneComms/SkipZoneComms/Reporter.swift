@@ -96,6 +96,7 @@ nonisolated func reporterStop() {
         $0.detail = ""
         $0.ready = false
     }
+    clearReporterStations()   // ADDED 2026-11-25 (C3)
 }
 
 // MARK: - Things the app reports (safe to call anytime; dropped if not connected)
@@ -210,6 +211,7 @@ nonisolated func reporterConnectOnce() async {
 nonisolated func reporterHandle(_ text: String, ws: URLSessionWebSocketTask) async throws {
     if text.hasPrefix("0") {
         // Engine.IO open → Socket.IO connect with our station details.
+        clearReporterStations()   // ADDED 2026-11-25 (C3): server replays everything via bulk_update
         let cfg = reporterShared.withLock { $0.config }
         try await ws.send(.string("40" + reporterJSON(reporterAuth(cfg))))
     } else if text == "2" {
@@ -234,7 +236,7 @@ nonisolated func reporterHandle(_ text: String, ws: URLSessionWebSocketTask) asy
             try await ws.send(.string(reporterEvent("tx_report", ["mode": cfg.mode, "transmitting": cfg.transmitting])))
             try await ws.send(.string(reporterEvent("message_update", ["message": cfg.message])))
         }
-        // Other events (new_connection, bulk_update, tx_report, rx_report, freq_change...) carry the
-        // station list with grid squares: used later for the station map (feature C3).
+        // ADDED 2026-11-25 (feature C3): every event also updates the station table for the map.
+        applyReporterEventJSON(body)
     }
 }

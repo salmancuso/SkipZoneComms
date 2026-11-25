@@ -326,6 +326,9 @@ nonisolated func processLiveChunk(_ samples: [Float], converter: AVAudioConverte
             s.lastCallsignSnrDb = s.snrDb          // last in-sync SNR before the over ended
             s.lastCallsignTime = Date()
             reporterSendReceive(callsign: call, snr: Int(s.snrDb.rounded()))   // like FreeDV
+            // ADDED 2026-11-25: map shot lands on me
+            let me = UserDefaults.standard.string(forKey: "stationCallsign") ?? ""
+            queueMapShot(from: call, toSid: nil, toCallsign: me, snr: Int(s.snrDb.rounded()))
         }
         s.inputDbfs = dbfs
         s.sync = st.sync != 0

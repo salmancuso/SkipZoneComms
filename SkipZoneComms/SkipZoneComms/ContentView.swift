@@ -10,6 +10,9 @@ struct ContentView: View {
             DecodeTestView()
                 .tabItem { Label("Tests", systemImage: "checklist") }
             // ADDED 2026-11-25 (feature C1): station settings + FreeDV Reporter
+            // ADDED 2026-11-25 (feature C3): FreeDV Reporter stations on a map
+            MapView()
+                .tabItem { Label("Map", systemImage: "map") }
             StationView()
                 .tabItem { Label("Station", systemImage: "antenna.radiowaves.left.and.right") }
         }
