@@ -2,6 +2,11 @@
 Session: 2 (same chat, continued 2026-11-25)
 Date: 2026-11-25 (rewrite 17, ~13:55 local)
 
+## C2 VERIFIED LIVE 2026-11-25 13:55
+- Bench test (FreeDV/FT-891 → QMX → iPhone): Live RX showed "Last heard: W6SAL · SNR 19.7 dB · 13:55" after XMIT release; EOO frames 1; sync 71.1%. Waterfall showed the over as a saturated red block, band noise after.
+- Not yet checked: Reporter row for W6SAL showing RX callsign W6SAL (self-report) on qso.freedv.org.
+- NEXT: commit C2, then propose C3 (station map).
+
 ## Rewrite 17 summary
 - Screenshot confirms C2 stream test: "Callsigns: VK5KVA, VK3TPM"; all other numbers unchanged (sync 92.4%, SNR 28.3 dB, 2 EOO / 180 bits, 55.0 s speech, 0 dropped, 0.283 ms per 20 ms chunk, 70.7x). Callsign decode adds no measurable cost.
 - Tabs now: Live RX, Tests, Station.
