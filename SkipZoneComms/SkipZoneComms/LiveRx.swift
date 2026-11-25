@@ -217,6 +217,7 @@ nonisolated func resetLiveState() {
     liveStatus.withLock { $0 = LiveStatus() }
     pendingSpeech.withLock { $0.removeAll() }
     scheduledSamples.store(0, ordering: .relaxed)
+    resetWaterfall()   // ADDED 2026-11-25 (feature B)
 }
 
 // MARK: - Audio thread → decode queue
@@ -279,6 +280,8 @@ nonisolated func processLiveChunk(_ samples: [Float], converter: AVAudioConverte
         liveStatus.withLock { $0.inputDbfs = dbfs }
         return
     }
+
+    waterfallPush(p8, count: n8)   // ADDED 2026-11-25 (feature B): same 8 kHz audio the decoder sees
 
     // RADE streaming receiver.
     let cap = Int(szc_rx_speech_cap(rx, Int32(n8)))

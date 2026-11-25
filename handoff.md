@@ -1,8 +1,27 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 13, ~11:30 local)
+Date: 2026-11-25 (rewrite 14, ~12:00 local)
+
+## Rewrite 14 summary (2026-11-25 ~12:00)
+- Feature A (tuning warning) BUILT and WORKS (Sal: "It works well"). Test: QMX 100 Hz off → warning showed "off by about -34 Hz" (receiver's offset reading wraps for large errors, so the number isn't the true error; the warning still trips).
+- UI pass (D) backlog, from Sal:
+  1. Presets as a drop-down (Picker, .menu).
+  2. Headphones section: show clearly WHICH output is connected (e.g. headphone icon + "Bose NC 700 Headphones, connected"), not just "Choose headphones / Speech will play here"; the small route line at the top isn't clear enough.
+  3. Tuning warning wording: "Tuning looks off (receiver reads N Hz)" instead of "off by about N Hz" (Claude's suggestion; Sal didn't object; do in D).
+- Xcode "Failed to open MyApp.swift / no such file" popup: editor glitch after files were rewritten outside Xcode (+ iCloud); file is intact; click refresh or reopen from the navigator.
+- Xcode showed 2 yellow warnings + 1 purple runtime warning (contents not yet reported; suspect "Hang risk" from audio session calls on the main thread).
+- Feature B (waterfall) WRITTEN 2026-11-25 (Sal: "make it happen"; not yet built): new Waterfall.swift (512-pt FFT via Accelerate vDSP.DiscreteFourierTransform, Hann window, 192 bins = 0-3 kHz at 15.6 Hz, 160 rows ≈ 10 s, Mutex ring buffer; makeWaterfallImage() auto-scales to mean level, FreeDV colors black→blue→green→red; WaterfallView 150 pt with 1.5 kHz red marker and 0-3.0k labels). LiveRx.processLiveChunk calls waterfallPush(p8, n8) on the 8 kHz post-trim audio; resetLiveState resets it. LiveRxView shows WaterfallView above the status card, refreshes image 4x/s, imports CoreGraphics. Backups: backup/LiveRx-20261125b.swift, LiveRxView-20261125d.swift.
+- First B build FAILED (Waterfall.swift: "Generic parameter 'V' could not be inferred", "Missing arguments for parameters 'outputReal', 'outputImaginary'"): this SDK's vDSP.DiscreteFourierTransform.transform takes inout output arrays. Fixed 2026-11-25 (marked FIX). Rebuild pending.
+- Purple runtime warnings CONFIRMED: "AVAudioSession Hang Risk" (5 items: setActive/category calls on the main thread; Apple suggests the async activate API). From prepareSessionForPicker/configureLiveRxSession/playSpeech. Not urgent; fix later by moving session calls to one serial audio queue (JS8 lesson) or the async API. Add to D/cleanup.
+- NEXT after B tested: C (FreeDV Reporter: RX now, TX-ready; map of operators from Reporter grids).
 Phase: 1 (Receive): core exit MET. On-air sync 2026-11-24; two-radio bench test PASSED 2026-11-25. Audio controls + presets BUILT and WORKING (Sal confirmed). Next: commit, then choose the next Phase 1 feature.
 Prompts since last update: 0 of 4
+
+## 2026-11-25: Sal chose to do ALL of A through E, in order
+- A (tuning warning) WRITTEN, not yet built: LiveRxView counts 250 ms ticks where sync && |freq offset| > 30 Hz; after 8 ticks (2 s) shows orange "Check tuning: off by about N Hz" + explanation in the status card; clears when in sync with small offset; holds verdict while unsynced; resets on Start. Backup: backup/LiveRxView-20261125c.swift. Threshold basis: matched radios read 0.2 Hz; the 700 Hz mismatch read -58.8 Hz (FreeDV manual: 700D needs ±60 Hz). Heuristic; tune if it false-alarms on real stations.
+- Next: B waterfall → C FreeDV Reporter (RX) → D UI pass (presets drop-down, layout) → E Phase 2 TX planning. Each needs Sal's OK on its design before code.
+- IDEA (Sal, 2026-11-25): map of operators, especially who's transmitting now. Online: FreeDV Reporter already gives each station's grid locator + TX status → plot with MapKit (Maidenhead → lat/lon); fold into C. Offline (no internet): RADE V1 only carries End-of-Over bits (180 soft bits seen in our test), believed to hold the CALLSIGN only (format unconfirmed; rade_text/LGPL question open) → no location in-band. RADE V2 has a ~25 bit/s aux data channel (RadeAPIUse.md; "text encoding is the caller's responsibility") that could in principle carry callsign + grid, but only if FreeDV defines a common format. Offline fallback idea: cache callsign→grid from Reporter while online. Questions for David/Peter: EOO text spec (callsign only? grid?), V2 aux-channel plans.
+- NEW REQUIREMENT (Sal, 2026-11-25): on the TX side, report to FreeDV Reporter (https://qso.freedv.org/#/) so W6SAL shows as "Transmitting" with frequency/mode, like FreeDV does. Design C so the same Reporter client handles RX reports now and TX status later. Check the Reporter protocol (Socket.IO) and the Swift client library license before coding.
 
 ## Status at rewrite 13
 - DONE 2026-11-25: input trim, speech volume, 3-band EQ, level color, presets (Sal: "Sliders work", "Preset filters work great").

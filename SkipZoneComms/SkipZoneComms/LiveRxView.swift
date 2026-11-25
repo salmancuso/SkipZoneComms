@@ -9,6 +9,7 @@ import SwiftUI
 import AVKit
 import AVFoundation
 import UIKit   // ADDED 2026-11-24: UIApplication.isIdleTimerDisabled (keep screen awake)
+import CoreGraphics   // ADDED 2026-11-25 (feature B): CGImage for the waterfall
 
 struct LiveRxView: View {
     @State private var live: LiveRx? = nil
@@ -24,6 +25,13 @@ struct LiveRxView: View {
     @AppStorage("eqBassDb") private var eqBassDb: Double = 0
     @AppStorage("eqMidDb") private var eqMidDb: Double = 0
     @AppStorage("eqTrebleDb") private var eqTrebleDb: Double = 0
+
+    // ADDED 2026-11-25 (feature A): tuning warning. Counts 250 ms refresh ticks where the
+    // receiver is in sync but reports a large frequency offset; warns after ~2 s.
+    @State private var offTuneTicks = 0
+    @State private var waterfallImage: CGImage? = nil   // ADDED 2026-11-25 (feature B)
+    private let offTuneLimitHz: Float = 30      // a well-matched pair read 0.2 Hz; the 700 Hz mismatch read -58.8 Hz
+    private let offTuneTicksToWarn = 8          // 8 x 250 ms = 2 s
 
     var body: some View {
         ScrollView {
@@ -57,6 +65,8 @@ struct LiveRxView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(live == nil ? .blue : .red)
                 .disabled(isStarting)
+
+                WaterfallView(image: waterfallImage)   // ADDED 2026-11-25 (feature B)
 
                 statusCard
 
@@ -115,6 +125,18 @@ struct LiveRxView: View {
             Text("Speech: \(f1(status.speechSeconds)) s of \(f1(status.inSeconds)) s received")
             if status.dropped > 0 {
                 Text("Dropped samples: \(status.dropped)").foregroundStyle(.red)
+            }
+            // ADDED 2026-11-25 (feature A): tuning warning
+            if offTuneTicks >= offTuneTicksToWarn {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Check tuning: off by about \(Int(status.freqOffsetHz.rounded())) Hz",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .bold()
+                    Text("Both radios must show the same frequency and sideband (USB/LSB). Good SNR with robotic, garbled speech usually means a frequency mismatch.")
+                        .font(.caption)
+                }
+                .foregroundStyle(.orange)
+                .padding(.vertical, 4)
             }
             Text("Level guide: about -47 dBFS is live 40 m band noise; below -80 means little or no audio from the radio.")
                 .font(.caption)
@@ -233,6 +255,7 @@ struct LiveRxView: View {
             return
         }
         isStarting = true
+        offTuneTicks = 0   // ADDED 2026-11-25 (feature A)
         Task {
             let result = await startLiveRx()
             live = result.live
@@ -246,6 +269,13 @@ struct LiveRxView: View {
 
     private func refresh() {
         status = readLiveStatus()
+        waterfallImage = makeWaterfallImage(readWaterfallRows())   // ADDED 2026-11-25 (feature B)
+        // ADDED 2026-11-25 (feature A): track sustained large offsets while in sync.
+        if status.running && status.sync && abs(status.freqOffsetHz) > offTuneLimitHz {
+            offTuneTicks += 1
+        } else if status.running && status.sync {
+            offTuneTicks = 0                       // in sync and well tuned: clear the warning
+        }                                          // not in sync: keep the last verdict until sync returns
         routeText = currentRouteText()
         let check = speechOutputCheck()
         speechAllowed = check.ok
