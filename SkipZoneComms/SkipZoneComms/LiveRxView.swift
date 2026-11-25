@@ -123,6 +123,12 @@ struct LiveRxView: View {
             Text("Freq offset: \(status.sync ? f1(status.freqOffsetHz) + " Hz" : "--")")
             Text("Sync: \(f1(status.syncPercent))% of symbols")
             Text("End of Over frames: \(status.eooCount)")
+            // ADDED 2026-11-25 (feature C2)
+            if !status.lastCallsign.isEmpty {
+                Text("Last heard: \(status.lastCallsign) · SNR \(f1(status.lastCallsignSnrDb)) dB\(heardTimeText)")
+                    .bold()
+                    .foregroundStyle(.blue)
+            }
             Text("Speech: \(f1(status.speechSeconds)) s of \(f1(status.inSeconds)) s received")
             if status.dropped > 0 {
                 Text("Dropped samples: \(status.dropped)").foregroundStyle(.red)
@@ -230,6 +236,12 @@ struct LiveRxView: View {
         guard let l = live else { return }
         applySpeechAudio(l, bassDb: Float(eqBassDb), midDb: Float(eqMidDb),
                          trebleDb: Float(eqTrebleDb), volumeDb: Float(speechVolumeDb))
+    }
+
+    // ADDED 2026-11-25 (feature C2): " · 12:05" after the last-heard callsign
+    private var heardTimeText: String {
+        guard let t = status.lastCallsignTime else { return "" }
+        return " · " + t.formatted(date: .omitted, time: .shortened)
     }
 
     // Rough guide: near 0 dBFS risks clipping; below -70 dBFS the radio is barely sending audio.

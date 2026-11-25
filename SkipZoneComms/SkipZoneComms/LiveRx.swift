@@ -33,6 +33,26 @@ nonisolated struct LiveStatus: Sendable {
     var speechSeconds: Double = 0
     var inSeconds: Double = 0
     var dropped = 0
+    // ADDED 2026-11-25 (feature C2): last callsign decoded from an End of Over frame
+    var lastCallsign = ""
+    var lastCallsignSnrDb: Float = 0
+    var lastCallsignTime: Date? = nil
+}
+
+/// ADDED 2026-11-25 (feature C2): decode the callsign from the receiver's most recent
+/// End of Over frame. nil if it didn't decode. Call on rxQueue (or the stream test's thread).
+nonisolated func decodeLastCallsign(_ rx: OpaquePointer) -> String? {
+    var bits = [Float](repeating: 0, count: 256)
+    let nBits = Int(bits.withUnsafeMutableBufferPointer { szc_rx_last_eoo_bits(rx, $0.baseAddress, 256) })
+    guard nBits > 0 else { return nil }
+    var out = [CChar](repeating: 0, count: 16)
+    let len = bits.withUnsafeBufferPointer { b in
+        out.withUnsafeMutableBufferPointer { o in
+            szc_decode_callsign(b.baseAddress, Int32(min(nBits, 256)), o.baseAddress, 16)
+        }
+    }
+    guard len > 0 else { return nil }
+    return out.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
 }
 
 nonisolated let liveStatus = Mutex(LiveStatus())
@@ -297,7 +317,16 @@ nonisolated func processLiveChunk(_ samples: [Float], converter: AVAudioConverte
         queueSpeech([], force: true, player: player, format: speechFormat)   // play the tail of an over
     }
 
+    // ADDED 2026-11-25 (feature C2): End of Over → who was that?
+    let heardCall: String? = st.eoo != 0 ? decodeLastCallsign(rx) : nil
+
     liveStatus.withLock { s in
+        if let call = heardCall {
+            s.lastCallsign = call
+            s.lastCallsignSnrDb = s.snrDb          // last in-sync SNR before the over ended
+            s.lastCallsignTime = Date()
+            reporterSendReceive(callsign: call, snr: Int(s.snrDb.rounded()))   // like FreeDV
+        }
         s.inputDbfs = dbfs
         s.sync = st.sync != 0
         if s.sync {

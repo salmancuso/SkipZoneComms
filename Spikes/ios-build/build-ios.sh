@@ -104,6 +104,15 @@ for src in "$SCRIPT_DIR"/helpers/*.c(N); do
   "$CC" "${CFLAGS_RADE[@]}" "${INCLUDES[@]}" -c "$src" -o "$OBJ/helper_${${src:t}:r}.o"
 done
 
+# ADDED 2026-11-25: freedv-backend's BSD callsign decoder (C++20), copied into helpers/freedv_backend/.
+# helpers/ is on the include path so "../util/logging/ulog.h" finds our no-op logging stand-in.
+CXX="$(xcrun --sdk iphoneos -f clang++)"
+for src in "$SCRIPT_DIR"/helpers/freedv_backend/*.cpp(N); do
+  echo "   CXX helpers/freedv_backend/${src:t}"
+  "$CXX" "${ARCH_FLAGS[@]}" -std=c++20 -O2 -DNDEBUG -fPIC "${INCLUDES[@]}" -I"$SCRIPT_DIR/helpers" \
+    -c "$src" -o "$OBJ/fdvb_${${src:t}:r}.o"
+done
+
 "$APPLE_LIBTOOL" -static -o "$OUT/librade.a" "$OBJ"/*.o
 cp "$RADE_DIR"/src/*.h "$OUT/include/"
 for h in "$SCRIPT_DIR"/helpers/*.h(N); do cp "$h" "$OUT/include/"; done

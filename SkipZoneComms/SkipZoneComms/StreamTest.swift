@@ -29,6 +29,7 @@ nonisolated struct StreamReport: Sendable {
     var meanSnrDb: Float = 0
     var droppedSamples = 0           // should always be 0
     var outputPath = ""
+    var callsigns: [String] = []     // ADDED 2026-11-25 (feature C2): decoded from End of Over frames
 
     var speedFactor: Double { wallSeconds > 0 ? inputSeconds / wallSeconds : 0 }
     var syncPercent: Double { symbols > 0 ? 100.0 * Double(syncSymbols) / Double(symbols) : 0 }
@@ -105,6 +106,10 @@ nonisolated func streamBundledTestWav(chunk: Int = 160) -> StreamReport {
         }
         report.droppedSamples += Int(status.dropped_samples)
         report.pushes += 1
+        // ADDED 2026-11-25 (feature C2): decode the callsign at each End of Over
+        if status.eoo != 0 {
+            report.callsigns.append(decodeLastCallsign(rx) ?? "(didn't decode)")
+        }
         i += take
     }
     report.wallSeconds = Date().timeIntervalSince(start)

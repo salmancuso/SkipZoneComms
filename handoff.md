@@ -1,6 +1,31 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 15, ~12:15 local)
+Date: 2026-11-25 (rewrite 17, ~13:55 local)
+
+## Rewrite 17 summary
+- Screenshot confirms C2 stream test: "Callsigns: VK5KVA, VK3TPM"; all other numbers unchanged (sync 92.4%, SNR 28.3 dB, 2 EOO / 180 bits, 55.0 s speech, 0 dropped, 0.283 ms per 20 ms chunk, 70.7x). Callsign decode adds no measurable cost.
+- Tabs now: Live RX, Tests, Station.
+- Order remaining: commit C2 → live bench test "Last heard: W6SAL" → C3 station map → D UI pass (frequency on Live RX, presets drop-down, clear headphones display, tuning wording, Hang Risk cleanup) → E Phase 2 (TX) planning incl. Reporter "Transmitting".
+
+## C2 VERIFIED OFFLINE 2026-11-25 ~13:55
+- build-ios.sh: clean (3 CXX lines, no errors, Done). App built.
+- Tests tab stream test decoded the 2 End of Over callsigns in offair_8k.wav: **VK5KVA, VK3TPM** (VK3TPM = Peter Marks, who gave the PLT blessing). First callsigns ever decoded by SkipZone Comms; rade_text (BSD) works on iPhone.
+- Worth telling Peter in the results email: the app decoded his own callsign from rade_c's FDV_offair.wav.
+- NEXT: commit; bench test (FreeDV with W6SAL callsign → Live RX "Last heard: W6SAL"; Reporter RX report with callsign); then C3 (station map).
+
+## Rewrite 16: feature C2 (callsign decode) WRITTEN, not yet built
+- Copied unmodified BSD files from vendor/freedv-backend (commit 49006b0, 2026-11-12) to Spikes/ios-build/helpers/freedv_backend/: rade_text.cpp/.h, ldpc_encode.cpp/.h, ldpc_decode.cpp/.h, HRA_56_56.h + LICENSE-freedv-backend + README.md (provenance, credit Mooneer Salem in Acknowledgements).
+- helpers/util/logging/ulog.h: our no-op stand-in for microlog macros (rade_text.cpp includes "../util/logging/ulog.h").
+- helpers/szc_callsign.c/.h: szc_decode_callsign(eoo_bits, n_bits, out, cap) → length or 0; calls rade_text_rx(rt, bits, n_bits/2) like FreeDV's RADEReceiveStep.cpp. Not thread-safe (rade_text static state).
+- build-ios.sh (backup Spikes/backup/build-ios-20261125.sh): ADDED loop compiling helpers/freedv_backend/*.cpp with clang++ -std=c++20 -O2 -DNDEBUG, -I helpers.
+- project.xcproj: OTHER_LDFLAGS[sdk=iphoneos*] += -lc++.
+- Bridging header: + szc_callsign.h.
+- LiveRx.swift: LiveStatus + lastCallsign/lastCallsignSnrDb/lastCallsignTime; decodeLastCallsign(rx) helper; on EOO decode → status + reporterSendReceive(callsign, snr).
+- LiveRxView: "Last heard: CALL · SNR x dB · time" (blue, bold) under EOO count.
+- StreamTest/DecodeTestView: stream test decodes callsigns at each EOO in offair_8k.wav and shows "Callsigns: ...".
+- Backups: LiveRx-20261125c, LiveRxView-20261125f, StreamTest-20261125, DecodeTestView-20261125, Bridging-Header-20261125.
+- Test plan: (1) rerun build-ios.sh (look for CXX lines, no errors); (2) Cmd+R; (3) Tests tab → Stream test → Callsigns line (offline, 2 EOO frames in the clip); (4) bench over from FreeDV with W6SAL as its callsign → Live RX "Last heard: W6SAL"; Reporter shows the RX report.
+- Pending commits: C1 commit asked; C2 after test.
 
 ## C1 VERIFIED 2026-11-25: built, GPS grid works, Reporter shows Connected (so wss:// TLS to qso.freedv.org WORKS; no ATS exception needed). Sal: "it works great".
 - UI backlog (D) add: move Radio Frequency onto the main Live RX page (Sal).

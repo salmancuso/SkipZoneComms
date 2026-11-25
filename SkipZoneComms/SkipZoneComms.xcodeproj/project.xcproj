@@ -61,6 +61,7 @@
           "$(inherited)",
           "-lrade",
           "-lopus",
+          "-lc++",
         ],
         "PRODUCT_BUNDLE_IDENTIFIER": "com.salvatorepuccimancuso.SkipZoneComms",
         "PRODUCT_NAME": "$(TARGET_NAME)",
