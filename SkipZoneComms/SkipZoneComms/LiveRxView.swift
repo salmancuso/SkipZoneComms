@@ -31,6 +31,7 @@ struct LiveRxView: View {
     @AppStorage(kUnitsMetric) private var unitsMetric = false   // ADDED 2026-11-25 (D4b)
     @AppStorage("stationGrid") private var myGrid = ""          // ADDED 2026-11-25 (D4b): for distance
     @AppStorage("stationCallsign") private var myCallsign = ""  // ADDED 2026-11-25 (D5): ID line on the PTT button
+    @State private var logTarget: ContactEditTarget? = nil      // ADDED 2026-11-25 (D6a): log sheet
     @AppStorage("commsDetailsOpen") private var detailsOpen = false   // ADDED 2026-11-25 (D4d)
     @AppStorage("commsAudioOpen") private var audioOpen = false       // ADDED 2026-11-25 (D4d)
 
@@ -96,7 +97,14 @@ struct LiveRxView: View {
                 // MOVED here 2026-11-25 (Sal): order is now tiles → Start/Stop → waterfall → PTT → Last heard
                 LastHeardCard(callsign: status.lastCallsign, snrDb: status.lastCallsignSnrDb,
                               time: status.lastCallsignTime, myGrid: myGrid,
-                              timeShowUTC: timeShowUTC, unitsMetric: unitsMetric)
+                              timeShowUTC: timeShowUTC, unitsMetric: unitsMetric,
+                              onLog: {   // ADDED 2026-11-25 (D6a): LOG button opens a pre-filled contact
+                                  logTarget = ContactEditTarget(
+                                      contact: makeContactDraft(callsign: status.lastCallsign,
+                                                                snrDb: status.lastCallsignSnrDb,
+                                                                time: status.lastCallsignTime),
+                                      isNew: true)
+                              })
 
                 // CHANGED 2026-11-25 (D4d): was `statusCard` and `audioCard` (both kept below, unused).
                 statusStrip
@@ -129,6 +137,10 @@ struct LiveRxView: View {
         //   if let l = live { stopLiveRx(l); live = nil; message = "Stopped (left the Live RX tab)." }
         //   UIApplication.shared.isIdleTimerDisabled = false
         // Safety mute + Reporter reports now run in LiveRxBackground.swift on every tab.
+        // ADDED 2026-11-25 (D6a): "Log contact" form from the Last heard card's LOG button
+        .sheet(item: $logTarget) { t in
+            ContactEditView(contact: t.contact, isNew: t.isNew, onSaved: {})
+        }
         .task {
             while !Task.isCancelled {           // screen refresh, 4 times a second
                 refresh()

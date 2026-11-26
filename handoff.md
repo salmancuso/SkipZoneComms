@@ -1,7 +1,12 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 27)
+Date: 2026-11-25 (rewrite 28)
 Prompts since last update: 0
+
+## Rewrite 28: D5 + layout VERIFIED + COMMITTED; custom frequency entry WRITTEN (not yet built)
+- D5 verified. COMMS order changed per Sal: title → Frequency/Listening tiles → Start/Stop → waterfall → HOLD TO TALK → Last heard → status/Details/Audio. Title back to "SkipZone Comms" (tab label stays COMMS). Sal: "Nailed it." Commit confirmed ("D5 PTT button (disabled), COMMS layout order, SkipZone Comms title"). Backup LiveRxView-20261125o.
+- Custom frequency (Sal): FrequencySheet now starts with a "Your frequency" section (decimal pad, prefilled with current freq, comma or dot accepted, live "20 m · USB" hint or orange "not inside a ham band" warning, "Use this frequency" saves stationFrequencyMHz + reporterSetFrequency). Footer: calling frequencies are common meeting spots, not rules. Keyboard Done button added. Backup CommsCards-20261125c.
+- D6 plan proposed (awaiting OK after this): JSON-file log (Codable structs, no SwiftData classes), LOG button on Last heard card prefills call/freq/mode/SNR/grid/UTC time, LOG tab grouped by day with edit/delete, ADIF/CSV export by range via share sheet. Confirm ADIF MODE/SUBMODE for RADE first.
 
 ## Rewrite 27: SETUP VERIFIED + COMMITTED; D5 WRITTEN (not yet built)
 - Setup flow verified (Sal: "Good job on the initial question/instructions"). Sal confirmed commit "D4 COMMS layout, first-run setup, inclusive wording" (hash not captured). Sal will edit Project Instructions to drop Scout/JOTA wording himself.

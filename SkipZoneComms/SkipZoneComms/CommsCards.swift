@@ -113,8 +113,36 @@ struct LastHeardCard: View {
     let myGrid: String
     let timeShowUTC: Bool
     let unitsMetric: Bool
+    var onLog: (() -> Void)? = nil      // ADDED 2026-11-25 (D6a): LOG button
 
     var body: some View {
+        // CHANGED 2026-11-25 (D6a): wrapped in an HStack to add the LOG button on the right
+        HStack(alignment: .center, spacing: 12) {
+            lastHeardText
+            if !callsign.isEmpty, let onLog {
+                Button {
+                    onLog()
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "plus.rectangle.on.rectangle")
+                            .font(.title3)
+                        Text("LOG").font(.caption.weight(.bold)).tracking(1)
+                    }
+                    .foregroundStyle(.orange)
+                    .frame(width: 64, height: 64)
+                    .background(RoundedRectangle(cornerRadius: 10).stroke(Color.orange.opacity(0.6), lineWidth: 1.5))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Log this contact")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var lastHeardText: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("LAST HEARD")
                 .font(.caption.weight(.semibold))
@@ -137,8 +165,7 @@ struct LastHeardCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        // (padding + background moved to body in D6a)
     }
 
     /// "QF22 · +12 dB · 2:05 PM · 7,850 mi" (parts are skipped when unknown).
@@ -296,10 +323,37 @@ struct PTTButton: View {
 struct FrequencySheet: View {
     @AppStorage("stationFrequencyMHz") private var frequencyMHz = "14.236"
     @Environment(\.dismiss) private var dismiss
+    // ADDED 2026-11-25 (Sal): type your own frequency; band + sideband worked out live.
+    @State private var customMHz = ""
+    @FocusState private var typing: Bool
 
     var body: some View {
         NavigationStack {
             List {
+                // ADDED 2026-11-25 (Sal): your own frequency comes first
+                Section {
+                    HStack {
+                        TextField("e.g. 14.2365", text: $customMHz)
+                            .keyboardType(.decimalPad)
+                            .focused($typing)
+                            .font(.title3.monospaced())
+                        Text("MHz").foregroundStyle(.secondary)
+                    }
+                    Text(customHint)
+                        .font(.footnote)
+                        .foregroundStyle(customIsHam ? Color.secondary : Color.orange)
+                    Button {
+                        useCustom()
+                    } label: {
+                        Label("Use this frequency", systemImage: "checkmark.circle.fill")
+                    }
+                    .disabled(customHz == nil)
+                } header: {
+                    Text("Your frequency")
+                } footer: {
+                    Text("Type the frequency your radio shows. The calling frequencies below are common meeting spots, not rules; use any frequency your license allows.")
+                }
+
                 Section {
                     ForEach(freedvCallingHF) { row($0) }
                 } header: {
@@ -321,8 +375,45 @@ struct FrequencySheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+                // ADDED 2026-11-25: the number pad has no return key
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { typing = false }.bold()
+                }
             }
+            .scrollDismissesKeyboard(.interactively)
+            .onAppear { customMHz = frequencyMHz }   // ADDED 2026-11-25: start from the current frequency
         }
+    }
+
+    // MARK: Your own frequency (ADDED 2026-11-25)
+
+    /// Accepts "14.2365" or "14,2365" (comma decimal keyboards).
+    private var customHz: UInt64? {
+        mhzTextToHz(customMHz.replacingOccurrences(of: ",", with: "."))
+    }
+
+    private var customIsHam: Bool {
+        guard let hz = customHz else { return true }
+        return quickBandName(hz: hz) != nil
+    }
+
+    /// "20 m · USB" live, or a gentle warning when it isn't in a ham band we know.
+    private var customHint: String {
+        guard let hz = customHz else { return "Band and sideband show here as you type." }
+        if let band = quickBandName(hz: hz) {
+            return "\(band) · \(sidebandFor(hz: hz))"
+        }
+        return "Not inside a ham band this app knows (160 m to 70 cm). Double-check the number."
+    }
+
+    private func useCustom() {
+        guard let hz = customHz else { return }
+        let text = customMHz.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
+        frequencyMHz = text
+        reporterSetFrequency(hz: hz)
+        typing = false
+        dismiss()
     }
 
     private func row(_ q: QuickFrequency) -> some View {
