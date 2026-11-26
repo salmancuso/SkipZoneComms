@@ -1,0 +1,204 @@
+//
+//  StationView.swift
+//  SkipZone Comms: Station tab. Callsign, grid square (typed or from GPS), radio frequency,
+//  status message and the FreeDV Reporter on/off switch (feature C1).
+//  Created 2026-11-25 by Claude for Sal Mancuso (W6SAL).
+//
+
+import SwiftUI
+import UIKit
+
+// Settings keys (shared with reporterConfigFromSettings below).
+private let kCallsign = "stationCallsign"
+private let kGrid = "stationGrid"
+private let kFrequencyMHz = "stationFrequencyMHz"
+private let kMessage = "stationMessage"
+private let kReportingOn = "reportingOn"
+private let kGridDigits = "gridDigits"
+
+private let defaultFrequencyMHz = "14.236"
+private let defaultMessage = "SkipZone Comms (iPhone)"
+
+/// Build the Reporter settings from saved values. nil if callsign or grid isn't valid yet.
+func reporterConfigFromSettings() -> ReporterConfig? {
+    let d = UserDefaults.standard
+    let callsign = (d.string(forKey: kCallsign) ?? "").uppercased().trimmingCharacters(in: .whitespaces)
+    let grid = normalizedGrid(d.string(forKey: kGrid) ?? "")
+    guard !callsign.isEmpty, isValidGrid(grid) else { return nil }
+    var c = ReporterConfig()
+    c.callsign = callsign
+    c.grid = grid
+    let mhz = Double(d.string(forKey: kFrequencyMHz) ?? defaultFrequencyMHz) ?? 0
+    c.frequencyHz = UInt64(max(0, mhz * 1_000_000).rounded())
+    c.message = d.string(forKey: kMessage) ?? defaultMessage
+    c.os = "iOS " + UIDevice.current.systemVersion
+    return c
+}
+
+/// Called at launch (ContentView) so reporting resumes if it was left on.
+func startReporterIfEnabled() {
+    guard UserDefaults.standard.bool(forKey: kReportingOn), let cfg = reporterConfigFromSettings() else { return }
+    reporterStart(cfg)
+}
+
+struct StationView: View {
+    @AppStorage(kCallsign) private var callsign = ""
+    @AppStorage(kGrid) private var grid = ""
+    @AppStorage(kFrequencyMHz) private var frequencyMHz = defaultFrequencyMHz
+    @AppStorage(kMessage) private var message = defaultMessage
+    @AppStorage(kReportingOn) private var reportingOn = false
+    @AppStorage(kGridDigits) private var gridDigits = 6
+
+    @State private var gpsBusy = false
+    @State private var gpsNote = ""
+    @State private var shared = ReporterShared()
+    @FocusState private var keyboardUp: Bool   // ADDED 2026-11-25: lets the Done button close the keyboard
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Station") {
+                    TextField("Callsign (e.g. W6SAL)", text: $callsign)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .onSubmit { restartIfReporting() }
+
+                    TextField("Grid square (e.g. CM97bg)", text: $grid)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .onSubmit { grid = normalizedGrid(grid); restartIfReporting() }
+                    if !grid.isEmpty && !isValidGrid(grid) {
+                        Text("A grid looks like CM97 or CM97bg.")
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+
+                    Picker("GPS grid size", selection: $gridDigits) {
+                        Text("4 (CM97)").tag(4)
+                        Text("6 (CM97bg)").tag(6)
+                    }
+                    .pickerStyle(.segmented)
+
+                    Button {
+                        useGPS()
+                    } label: {
+                        Label(gpsBusy ? "Finding your location..." : "Use GPS for my grid",
+                              systemImage: "location.fill")
+                    }
+                    .disabled(gpsBusy)
+                    if !gpsNote.isEmpty {
+                        Text(gpsNote).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+
+                Section("Radio frequency (dial, MHz)") {
+                    TextField("14.236", text: $frequencyMHz)
+                        .keyboardType(.decimalPad)
+                        .focused($keyboardUp)   // ADDED 2026-11-25
+                    Text("The iPhone can't read the radio's dial yet, so type what the radio shows.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+
+                Section("FreeDV Reporter") {
+                    TextField("Status message", text: $message)
+                    Toggle("Report to qso.freedv.org", isOn: $reportingOn)
+                        .disabled(!canReport && !reportingOn)
+                    HStack {
+                        Text("Status")
+                        Spacer()
+                        Text(shared.state.rawValue).foregroundStyle(statusColor)
+                    }
+                    if !shared.detail.isEmpty {
+                        Text(shared.detail).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if !canReport {
+                        Text("Enter a callsign and a valid grid square to turn reporting on.")
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+                    Text("When on, your callsign, grid square, frequency and what you receive are shown publicly on qso.freedv.org, the same as FreeDV.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Station")
+            // ADDED 2026-11-25: the number pad has no return key, so add a Done button above
+            // the keyboard, and let a drag on the form dismiss it too.
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        keyboardUp = false
+                        // Also closes the keyboard for the other text fields on this form.
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                                        to: nil, from: nil, for: nil)
+                    }
+                    .bold()
+                }
+            }
+        }
+        .onChange(of: reportingOn) {
+            if reportingOn { startReporting() } else { reporterStop() }
+        }
+        .onChange(of: frequencyMHz) {
+            if let hz = frequencyHz { reporterSetFrequency(hz: hz) }
+        }
+        .onChange(of: message) { reporterSetMessage(message) }
+        .task {
+            while !Task.isCancelled {
+                shared = readReporterShared()
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
+    }
+
+    private var canReport: Bool {
+        !callsign.trimmingCharacters(in: .whitespaces).isEmpty && isValidGrid(grid)
+    }
+
+    private var frequencyHz: UInt64? {
+        guard let mhz = Double(frequencyMHz), mhz > 0 else { return nil }
+        return UInt64((mhz * 1_000_000).rounded())
+    }
+
+    private var statusColor: Color {
+        switch shared.state {
+        case .connected: return .green
+        case .connecting: return .orange
+        case .error: return .red
+        case .off: return .secondary
+        }
+    }
+
+    private func startReporting() {
+        guard let cfg = reporterConfigFromSettings() else {
+            reportingOn = false
+            return
+        }
+        reporterStart(cfg)
+    }
+
+    private func restartIfReporting() {
+        if reportingOn { startReporting() }
+    }
+
+    private func useGPS() {
+        gpsBusy = true
+        gpsNote = ""
+        Task {
+            do {
+                let g = try await currentGridFromGPS(characters: gridDigits)
+                grid = g
+                gpsNote = "Grid set from GPS: \(g)"
+                restartIfReporting()
+            } catch GridLookupError.denied {
+                gpsNote = "Location access is off. Allow it in Settings > Privacy & Security > Location Services > SkipZone Comms, or type your grid."
+            } catch {
+                gpsNote = "Couldn't get a location fix. Try again near a window, or type your grid."
+            }
+            gpsBusy = false
+        }
+    }
+}
+
+#Preview {
+    StationView()
+}

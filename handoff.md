@@ -1,7 +1,27 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 21)
+Date: 2026-11-25 (rewrite 23, ~17:05 local)
 Prompts since last update: 0
+
+## Rewrite 23: D2 DONE + VERIFIED on device 2026-11-25 (not yet committed)
+- New file SkipZoneComms/DisplayFormat.swift: keys kTimeShowUTC ("timeShowUTC", default false = Local) and kUnitsMetric ("unitsMetric", default false = Imperial); parseReporterTime (strips the 6-digit fraction, then ISO8601DateFormatter), formatClock(date, utc:) (Local "12:27 PM" / "Nov 24, 12:27 PM"; UTC "20:27Z" / "24 Nov 20:27Z"), formatReporterTime, formatDistance(meters:, metric:) ("7,850 mi" / "12,634 km").
+- StationView: new "Display" section (Local | UTC, Imperial (mi) | Metric (km), live example line). MapView: Last TX formatted, distance "N mi away" per setting. LiveRxView: Last heard time honors Local/UTC.
+- Backups: StationView-20261125b.swift, LiveRxView-20261125h.swift, MapView-20261125c.swift. MISTAKE (owned): the older MapView-20261125b.swift (pre red-lines fix) was overwritten; current code is safe in git. Rule now: check a backup name is free before copying (cp -n).
+- Sal: "Yes all works now."
+- NEXT: D3 (tabs COMMS, MAP, LOG placeholder, STATION; Tests under Station > Diagnostics), with Sal's OK. Commit D2 at a checkpoint.
+
+## Rewrite 22: D1 DONE + COMMITTED 2026-11-25
+- D1 smooth waterfall: Waterfall.swift adds rowCount + readWaterfallRowCount() + LiveWaterfallView (polls every 50 ms, redraws only on a new row). LiveRxView uses LiveWaterfallView(); old 250 ms redraw commented out. Sal: "Smoother". Backups: SkipZoneComms/backup/Waterfall-20261125b.swift, LiveRxView-20261125g.swift.
+- Optional later (touches audio path, so after D): smaller input tap buffer (now 4096 frames ≈ 85 ms at 48 kHz) so rows arrive evenly.
+- COMMITTED (Sal confirmed): C2, C3, game mode, two fixes, D1. Commit hash not captured.
+- Proposed D order (one step at a time, OK before each):
+  - D2 Local/UTC + Imperial/Metric settings, shared time/distance formatters, applied to the Map card Last TX and distances.
+  - D3 Tabs: COMMS, MAP, LOG (placeholder), STATION; Tests moves under Station > Diagnostics.
+  - D4 COMMS layout: Last heard card, frequency tile + quick-reference sheet, headphones tile, collapsible Details/Audio, presets drop-down, tuning wording.
+  - D5 PTT button (shown, disabled until Phase 2).
+  - D6 Log storage + LOG tab + ADIF/CSV export by range.
+  - D7 Callsign lookup + flags.
+  - D8 Hang Risk cleanup (AVAudioSession calls off main).
 
 ## Rewrite 21: mockups LOCKED; Sal is starting D (UI pass) 2026-11-25
 - Added since rewrite 20 (all in canvas row "Direction A v2"):
@@ -350,6 +370,8 @@ Restore these values if a change makes things worse.
 - ~/programming/js8-mobile; on air 2026-10-15 with the QMX (Digi mode, VOX). Lessons: one serial audioQueue; TX stereo at hardware rate; uploads read-only; repos out of iCloud.
 
 ## Gotchas Learned
+- Xcode: Cmd+B only builds (silent "Build Succeeded"); Cmd+R (▶) is what installs and relaunches on the iPhone. Always say Cmd+R when Sal needs to test on device. (2026-11-25)
+- Backups: use cp -n and check the name is free; an older MapView-20261125b.swift was overwritten once. (2026-11-25)
 - QMX default settings can give FreeDV no/very weak waterfall; fix reported by FreeDV: QMX AGC threshold = 0. (Being verified.)
 - QMX Digi mode = single carrier (FT8/FT4/JS8 only); RADE needs SSB mode. QMX SSB TX audio source must be set to USB (Menu > SSB > Input).
 - FreeDV with Hamlib "QRPLabs QMX" needs an explicit serial rate and "Use USB/LSB instead of DIGU/DIGL".

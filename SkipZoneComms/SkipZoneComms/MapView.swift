@@ -25,6 +25,9 @@ struct MapView: View {
     @AppStorage("stationGrid") private var myGrid = ""
     @AppStorage("stationCallsign") private var myCallsign = ""
     @AppStorage("stationFrequencyMHz") private var myFrequencyMHz = "14.236"
+    // ADDED 2026-11-25 (D2): Station > Display settings
+    @AppStorage(kTimeShowUTC) private var timeShowUTC = false
+    @AppStorage(kUnitsMetric) private var unitsMetric = false
 
     var body: some View {
         NavigationStack {
@@ -221,7 +224,8 @@ struct MapView: View {
         guard let me = myCoordinate, let there = coordinate(of: grid) else { return nil }
         let meters = CLLocation(latitude: me.latitude, longitude: me.longitude)
             .distance(from: CLLocation(latitude: there.latitude, longitude: there.longitude))
-        return String(format: "%.0f mi (%.0f km)", meters / 1609.344, meters / 1000)
+        // return String(format: "%.0f mi (%.0f km)", meters / 1609.344, meters / 1000)   // before D2
+        return formatDistance(meters: meters, metric: unitsMetric) + " away"   // CHANGED 2026-11-25 (D2)
     }
 
     // MARK: - Pieces
@@ -252,7 +256,8 @@ struct MapView: View {
                      + (bandName(for: s.freqHz).map { "  (\($0))" } ?? ""))
             }
             Text(s.transmitting ? "Transmitting now (\(s.mode))"
-                 : (s.rxOnly ? "Receive only" : (s.lastTx.isEmpty ? "Listening" : "Last TX: \(s.lastTx)")))
+                 // CHANGED 2026-11-25 (D2): Last TX formatted per Local/UTC setting (was the raw ISO string)
+                 : (s.rxOnly ? "Receive only" : (s.lastTx.isEmpty ? "Listening" : "Last TX: \(formatReporterTime(s.lastTx, utc: timeShowUTC))")))
                 .foregroundStyle(s.transmitting ? .red : .primary)
             if !s.heardCallsign.isEmpty {
                 Text("Heard \(s.heardCallsign)" + (s.heardSnr.map { " at \($0) dB" } ?? ""))

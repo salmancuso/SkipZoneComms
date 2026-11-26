@@ -48,6 +48,9 @@ struct StationView: View {
     @AppStorage(kMessage) private var message = defaultMessage
     @AppStorage(kReportingOn) private var reportingOn = false
     @AppStorage(kGridDigits) private var gridDigits = 6
+    // ADDED 2026-11-25 (D2): display settings (keys live in DisplayFormat.swift)
+    @AppStorage(kTimeShowUTC) private var timeShowUTC = false
+    @AppStorage(kUnitsMetric) private var unitsMetric = false
 
     @State private var gpsBusy = false
     @State private var gpsNote = ""
@@ -98,6 +101,22 @@ struct StationView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
+                // ADDED 2026-11-25 (D2): Local/UTC and Imperial/Metric
+                Section("Display") {
+                    Picker("Time shown as", selection: $timeShowUTC) {
+                        Text("Local").tag(false)
+                        Text("UTC").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    Picker("Units", selection: $unitsMetric) {
+                        Text("Imperial (mi)").tag(false)
+                        Text("Metric (km)").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    Text("Example: \(formatClock(Date(), utc: timeShowUTC)) · \(formatDistance(meters: 1_609_344, metric: unitsMetric)). Applies to the map and Last heard. Log exports always use UTC.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+
                 Section("FreeDV Reporter") {
                     TextField("Status message", text: $message)
                     Toggle("Report to qso.freedv.org", isOn: $reportingOn)
@@ -116,6 +135,15 @@ struct StationView: View {
                     }
                     Text("When on, your callsign, grid square, frequency and what you receive are shown publicly on qso.freedv.org, the same as FreeDV.")
                         .font(.caption).foregroundStyle(.secondary)
+                }
+
+                // ADDED 2026-11-25 (D3): the old Tests tab lives here now
+                Section("More") {
+                    NavigationLink {
+                        DecodeTestView()
+                    } label: {
+                        Label("Diagnostics (decode tests)", systemImage: "checklist")
+                    }
                 }
             }
             .navigationTitle("Station")

@@ -25,6 +25,7 @@ struct LiveRxView: View {
     @AppStorage("eqBassDb") private var eqBassDb: Double = 0
     @AppStorage("eqMidDb") private var eqMidDb: Double = 0
     @AppStorage("eqTrebleDb") private var eqTrebleDb: Double = 0
+    @AppStorage(kTimeShowUTC) private var timeShowUTC = false   // ADDED 2026-11-25 (D2)
 
     // ADDED 2026-11-25 (feature A): tuning warning. Counts 250 ms refresh ticks where the
     // receiver is in sync but reports a large frequency offset; warns after ~2 s.
@@ -37,7 +38,7 @@ struct LiveRxView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Live RX")
+                Text("COMMS")   // CHANGED 2026-11-25 (D3): was "Live RX"
                     .font(.largeTitle).bold()
                 Text(routeText)
                     .font(.footnote)
@@ -242,7 +243,8 @@ struct LiveRxView: View {
     // ADDED 2026-11-25 (feature C2): " · 12:05" after the last-heard callsign
     private var heardTimeText: String {
         guard let t = status.lastCallsignTime else { return "" }
-        return " · " + t.formatted(date: .omitted, time: .shortened)
+        // return " · " + t.formatted(date: .omitted, time: .shortened)   // before D2
+        return " · " + formatClock(t, utc: timeShowUTC)   // CHANGED 2026-11-25 (D2): honors Local/UTC
     }
 
     // Rough guide: near 0 dBFS risks clipping; below -70 dBFS the radio is barely sending audio.

@@ -59,14 +59,9 @@ struct MapView: View {
                                         lineWidth: 3)
                         }
                     }
-                    if let me = myCoordinate {
-                        ForEach(visibleStations.filter { $0.transmitting }) { s in
-                            if let c = coordinate(of: s.grid) {
-                                MapPolyline(coordinates: [me, c])
-                                    .stroke(.red, lineWidth: 2)
-                            }
-                        }
-                    }
+                    // REMOVED 2026-11-25 (Sal): red me → transmitter lines read as "I'm transmitting
+                    // to them". Transmitting now shows as wobble + ripple; lines only mean a real
+                    // reception (cyan shots). Old code is in backup/MapView-20261125b.swift.
                     if let lastKnown = lastKnownCoordinate {
                         Annotation("\(lastHeardCall) (last known)", coordinate: lastKnown) {
                             pin(icon: "questionmark", color: .gray)
