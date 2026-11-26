@@ -155,6 +155,9 @@ struct StationView: View {
                     }
                     Text("Opening Diagnostics stops receive on COMMS.")   // ADDED 2026-11-25 (D4a)
                         .font(.caption).foregroundStyle(.secondary)
+                    // ADDED 2026-11-25 (D7a): credit for the bundled country data
+                    Text("Country data: cty.dat, Amateur Radio Country Files by Jim Reisert, AD1C (country-files.com), used with permission.")
+                        .font(.caption).foregroundStyle(.secondary)
                     // ADDED 2026-11-25 (setup): bring back the first-run setup
                     Button {
                         setupComplete = false

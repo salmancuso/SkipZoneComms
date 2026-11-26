@@ -1,7 +1,13 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 29)
+Date: 2026-11-25 (rewrite 30)
 Prompts since last update: 0
+
+## Rewrite 30: D6b VERIFIED + COMMITTED; D7a started (cty.dat)
+- D6b verified (Sal: "yes", file arrives). Added pre-filled share subject ("SkipZone Comms log: W6SAL, 9 contacts (last week, ADIF)") + message (format, count, UTC date span, station). Sal: "Looks great." Commit confirmed ("D6b log export..."). Backup LogExport-20261125.
+- D7 split: D7a offline flags/country from callsign prefix (cty.dat); D7b online name/location (callook.info US, HamQTH worldwide w/ Keychain login, cache) + callsign info screen.
+- cty.dat licensing: no license published on country-files.com (searched 2026-11-25). PERMISSION: Sal says Jim Reisert AD1C has given him permission to use cty.dat (Sal, 2026-11-25). Keep that email; credit "Country files by Jim Reisert, AD1C (country-files.com)" on the Acknowledgements screen.
+- Web fetch is disabled in this workspace, so Claude can't download cty.dat. NEXT step given to Sal: download it into the synced app folder (SkipZoneComms/SkipZoneComms/cty.dat) so Xcode bundles it. Then Claude writes the parser + DXCC-entity → ISO flag mapping.
 
 ## Rewrite 29: custom freq + D6a VERIFIED, D6a COMMITTED; D6b WRITTEN (not yet built)
 - Custom frequency entry verified (Sal: "Yup").
@@ -412,6 +418,7 @@ Restore these values if a change makes things worse.
 - ~/programming/js8-mobile; on air 2026-10-15 with the QMX (Digi mode, VOX). Lessons: one serial audioQueue; TX stereo at hardware rate; uploads read-only; repos out of iCloud.
 
 ## Gotchas Learned
+- Web fetch is turned off in this Cowork workspace (2026-11-25): Sal downloads files (curl on his Mac); Claude must not fetch via bash.
 - Xcode 27 member import visibility: every NEW Swift file must import each module whose members it touches (AVFAudio for AVAudioPlayerNode.volume, UIKit, CoreGraphics...), even if another file already imports it. (2026-11-25)
 - Xcode: Cmd+B only builds (silent "Build Succeeded"); Cmd+R (▶) is what installs and relaunches on the iPhone. Always say Cmd+R when Sal needs to test on device. (2026-11-25)
 - Backups: use cp -n and check the name is free; an older MapView-20261125b.swift was overwritten once. (2026-11-25)

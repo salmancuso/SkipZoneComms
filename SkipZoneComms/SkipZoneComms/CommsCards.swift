@@ -159,6 +159,18 @@ struct LastHeardCard: View {
                 Text(callsign)
                     .font(.system(size: 34, weight: .bold, design: .monospaced))
                     .foregroundStyle(.orange)
+                // ADDED 2026-11-25 (D7a): flag + country code + DXCC entity name (offline, cty.dat)
+                if let country = callsignCountry(callsign) {
+                    HStack(spacing: 6) {
+                        Text("\(country.flag) \(country.code)")
+                            .font(.caption.monospaced().weight(.bold))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.4)))
+                        Text(country.name)
+                            .font(.subheadline.weight(.semibold))
+                    }
+                }
                 Text(detailLine)
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)

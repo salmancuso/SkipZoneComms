@@ -125,7 +125,7 @@ struct LogView: View {
     private func row(_ c: LogContact) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text(c.callsign.isEmpty ? "(no callsign)" : c.callsign)
+                Text(c.callsign.isEmpty ? "(no callsign)" : flagPrefix(c.callsign) + c.callsign)   // CHANGED 2026-11-25 (D7a): flag
                     .font(.system(.title3, design: .monospaced).weight(.bold))
                     .foregroundStyle(.orange)
                 Spacer()

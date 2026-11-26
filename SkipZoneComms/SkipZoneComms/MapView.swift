@@ -242,7 +242,7 @@ struct MapView: View {
     private func stationCard(_ s: ReporterStation) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(s.callsign).font(.headline)
+                Text(flagPrefix(s.callsign) + s.callsign).font(.headline)   // CHANGED 2026-11-25 (D7a): flag
                 Text(s.grid).foregroundStyle(.secondary)
                 Spacer()
                 Button {
