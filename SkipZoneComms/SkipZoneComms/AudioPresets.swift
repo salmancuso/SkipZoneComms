@@ -40,7 +40,7 @@ let audioPresets: [AudioPreset] = [
                 useFor: "Long sessions, less ear fatigue"),
     AudioPreset(id: "loudClear", name: "Loud & Clear",
                 bassDb: -4, midDb: 6, trebleDb: 4, volumeDb: 12,
-                useFor: "Noisy rooms (JOTA)"),
+                useFor: "Noisy rooms and field days"),   // CHANGED 2026-11-25: inclusive wording (was "(JOTA)")
 ]
 
 /// The preset whose values match the sliders exactly, or nil ("Custom").

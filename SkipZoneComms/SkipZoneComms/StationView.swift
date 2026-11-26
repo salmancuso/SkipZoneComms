@@ -51,6 +51,7 @@ struct StationView: View {
     // ADDED 2026-11-25 (D2): display settings (keys live in DisplayFormat.swift)
     @AppStorage(kTimeShowUTC) private var timeShowUTC = false
     @AppStorage(kUnitsMetric) private var unitsMetric = false
+    @AppStorage(kSetupComplete) private var setupComplete = false   // ADDED 2026-11-25 (setup)
 
     @State private var gpsBusy = false
     @State private var gpsNote = ""
@@ -147,6 +148,12 @@ struct StationView: View {
                     }
                     Text("Opening Diagnostics stops receive on COMMS.")   // ADDED 2026-11-25 (D4a)
                         .font(.caption).foregroundStyle(.secondary)
+                    // ADDED 2026-11-25 (setup): bring back the first-run setup
+                    Button {
+                        setupComplete = false
+                    } label: {
+                        Label("Run setup again", systemImage: "arrow.counterclockwise")
+                    }
                 }
             }
             .navigationTitle("Station")

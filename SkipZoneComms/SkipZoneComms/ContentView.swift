@@ -2,6 +2,8 @@ import SwiftUI
 import Playgrounds
 
 struct ContentView: View {
+    @AppStorage(kSetupComplete) private var setupComplete = false   // ADDED 2026-11-25 (setup)
+
     var body: some View {
         // CHANGED 2026-11-24 (Phase 1 step 3): two tabs. Was just DecodeTestView() (before that, "Hello, world!").
         // CHANGED 2026-11-25 (D3): tabs are now COMMS, MAP, LOG, STATION (Direction A v2).
@@ -25,6 +27,10 @@ struct ContentView: View {
         }
         .onAppear { startReporterIfEnabled() }   // ADDED 2026-11-25: resume reporting if it was on
         .task { await runLiveRxBackgroundLoop() }   // ADDED 2026-11-25 (D4a): receive keeps running on every tab
+        // ADDED 2026-11-25: first-run setup, full screen until finished (SetupView.swift)
+        .fullScreenCover(isPresented: Binding(get: { !setupComplete }, set: { _ in })) {
+            SetupView()
+        }
     }
 }
 

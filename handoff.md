@@ -1,7 +1,18 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 25)
-Prompts since last update: 0
+Date: 2026-11-25 (rewrite 26)
+Prompts since last update: 2
+
+## DECISION 2026-11-25 (Sal): INCLUSIVE AUDIENCE. The app is for anyone interested in ham radio, NOT a Scout tool. Never put "Scout", "Scouts", "JOTA" or "Jamboree" in the app, its docs, store listing, mockups or handoff. Say "new operators", "club stations", "field days", "anyone getting into the hobby" instead. Removed from AudioPresets ("Noisy rooms and field days"), SetupView (control operator example = "a new operator at a club station"), mockups, and this file. Note: the original kickoff brief (Project Instructions) still mentions Scouts/JOTA in its success criteria; Sal may want to edit that himself.
+
+## SETUP FLOW WRITTEN 2026-11-25 (Sal: "Code direct"; not yet built): SetupView.swift (7 steps, fullScreenCover from ContentView while setupComplete == false; keys setupComplete, licenseMode, quietAcknowledged; reuses stationCallsign/stationGrid/gridDigits/reportingOn). Station > More > "Run setup again". Backups ContentView-20261125e, StationView-20261125e, SetupView-20261125, AudioPresets-20261125b.
+
+## Rewrite 26: D4 COMPLETE (D4c + D4d verified). Commit of D4 requested, not yet confirmed.
+- D4c verified (Sal: "Yes"): headphones tile shows Bose NC 700 · Connected; tap anywhere opens the picker.
+- D4d verified (Sal: "Yup"): statusStrip (SYNC dot, SNR, input level, tuning warning "Tuning looks off (receiver reads N Hz)") always visible; detailsSection (DisclosureGroup, route line moved here, offset on header) and audioSection (preset drop-down Menu + sliders + Reset) collapse; open state in @AppStorage commsDetailsOpen / commsAudioOpen. Old statusCard/audioCard/presetPicker kept unused. Backup LiveRxView-20261125m.
+- Idea offered (not done): hide distance on Last heard card when under 1 mile (own call shows "0 mi").
+- NEW REQUEST (Sal, 2026-11-25): first-run SETUP flow: callsign, GPS permission (grid), and a required acknowledgment to turn off all iPhone system noises (before TX can go live), etc. Proposed steps: Welcome → License / control operator (e.g. club station) → Callsign + grid (GPS or typed) → Radio + headphones → Quiet the iPhone checklist (Silent mode, Do Not Disturb/Focus, keyboard clicks + lock sound off; all boxes required) → FreeDV Reporter consent → First listen (14.236). Station gets "Run setup again". Note: whether iOS system sounds would reach the radio during TX is UNVERIFIED (hypothesis; test in Phase 2); app can't read the silent switch, so it's an acknowledgment, not a check.
+- D5 (PTT button, disabled until Phase 2) proposed; on hold behind the setup question.
 
 ## Rewrite 25: D4a + D4b VERIFIED; D4c WRITTEN (not yet built). D4a-D4c NOT committed yet.
 - D4a verified (Sal: "yup"): RX keeps running across tabs.
@@ -321,7 +332,7 @@ Restore these values if a change makes things worse.
 - 160 m 1.870 LSB | 80 m 3.625, 3.643, 3.693, 3.697, 3.803 LSB | 60 m 5.4035, 5.3685 USB
 - 40 m 7.177, 7.197 LSB | 20 m 14.236 USB (most common), 14.240 | 17 m 18.118 | 15 m 21.313 | 12 m 24.933 | 10 m 28.330, 28.720 USB | QO-100 10489.640 USB
 - Observed live: US net 7.1815 LSB (Tuesday evening); 7.083 (VK/ZL); 7.180/7.192 (Japan).
-- App idea (not requested): built-in band/frequency picker for Scouts/JOTA.
+- App idea (not requested): built-in band/frequency picker for new operators. (DONE as the D4b frequency sheet.)
 
 ## Status
 - Done (2026-11-14/15): PLT blessing; Lee's app studied; Route Probe runs 1-4; audio matrix; license audit; Mac decode; iPhone libraries.
