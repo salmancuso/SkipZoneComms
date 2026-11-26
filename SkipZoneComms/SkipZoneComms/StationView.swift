@@ -52,6 +52,13 @@ struct StationView: View {
     @AppStorage(kTimeShowUTC) private var timeShowUTC = false
     @AppStorage(kUnitsMetric) private var unitsMetric = false
     @AppStorage(kSetupComplete) private var setupComplete = false   // ADDED 2026-11-25 (setup)
+    // ADDED 2026-11-25 (D7b): callsign lookup settings (password lives in the Keychain, not here)
+    @AppStorage(kCallsignLookupOn) private var lookupOn = true
+    @AppStorage(kHamQTHUsername) private var hamqthUser = ""
+    @State private var hamqthPass = ""
+    @State private var hamqthNote = ""
+    @State private var hamqthOK = false
+    @State private var hamqthBusy = false
 
     @State private var gpsBusy = false
     @State private var gpsNote = ""
@@ -145,6 +152,28 @@ struct StationView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
+                // ADDED 2026-11-25 (D7b): online callsign lookup (callook.info + HamQTH)
+                Section {
+                    Toggle("Look up names online", isOn: $lookupOn)
+                    TextField("HamQTH username", text: $hamqthUser)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    SecureField(keychainReadPassword(account: hamqthKeychainAccount) == nil
+                                ? "HamQTH password" : "HamQTH password (saved)",
+                                text: $hamqthPass)
+                    Button(hamqthBusy ? "Checking..." : "Save and test HamQTH login") {
+                        saveHamQTHLogin()
+                    }
+                    .disabled(hamqthBusy || hamqthUser.trimmingCharacters(in: .whitespaces).isEmpty)
+                    if !hamqthNote.isEmpty {
+                        Text(hamqthNote).font(.caption).foregroundStyle(hamqthOK ? .green : .orange)
+                    }
+                } header: {
+                    Text("Callsign lookup")
+                } footer: {
+                    Text("US callsigns use callook.info (no account needed). Everyone else uses HamQTH: make a free account at hamqth.com. Your password is stored in the iPhone Keychain. Only names and city/state are shown, never street addresses.")
+                }
+
                 // ADDED 2026-11-25 (D3): the old Tests tab lives here now
                 Section("More") {
                     NavigationLink {
@@ -226,6 +255,23 @@ struct StationView: View {
 
     private func restartIfReporting() {
         if reportingOn { startReporting() }
+    }
+
+    // ADDED 2026-11-25 (D7b): save the HamQTH password to the Keychain and try a login.
+    private func saveHamQTHLogin() {
+        hamqthUser = hamqthUser.trimmingCharacters(in: .whitespaces)
+        if !hamqthPass.isEmpty {
+            keychainSavePassword(hamqthPass, account: hamqthKeychainAccount)
+            hamqthPass = ""
+        }
+        hamqthBusy = true
+        hamqthNote = ""
+        Task {
+            let result = await hamqthSession(forceNew: true)
+            hamqthOK = result.id != nil
+            hamqthNote = hamqthOK ? "HamQTH login works." : (result.error ?? "HamQTH login failed.")
+            hamqthBusy = false
+        }
     }
 
     private func useGPS() {

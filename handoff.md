@@ -1,7 +1,15 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 30)
+Date: 2026-11-25 (rewrite 31, ~21:35 local)
 Prompts since last update: 0
+
+## Rewrite 31: D7a VERIFIED + COMMITTED; D7b WRITTEN (first build failed, fix applied)
+- Sal downloaded cty.dat (107 KB, 346 entities) into SkipZoneComms/SkipZoneComms/ (bundled via the synced folder; works).
+- D7a verified (Sal: "Looks great") + committed ("D7a offline country + flags from cty.dat (AD1C, with permission)"): CallsignCountry.swift (parseCty, ctyEntity longest-prefix + exact "=CALL" + portable handling, callsignCountry, flagPrefix, flagEmoji incl. England/Scotland/Wales tag flags, dxccPrimaryToISO for 343/346 entities; 1A, 1S, BS7 show 🌐). Flags on Last heard ("🇺🇸 US United States"), Map card, Log rows. Station credit line for AD1C. Backups CommsCards-20261125e, MapView-20261125d, LogView-20261125c, StationView-20261125g.
+- Sal has a HamQTH account.
+- D7b WRITTEN: Keychain.swift (keychainSave/Read/DeletePassword; service com.salvatorepuccimancuso.SkipZoneComms, account "hamqth"); CallsignLookup.swift (CallsignInfo Codable; cache in Caches/callsign-lookup-cache.json, 30 days / 1 day not-found; callook.info JSON for US-type codes; HamQTH v1 XML API xml.php login → session_id ~50 min, lookup with prg=SkipZoneComms, retry once on expired session; regex-free tag extraction; no street addresses; bearingDegrees + compassPoint); CallsignInfoView.swift (sheet: name, flag + location, grid, distance + bearing, SNR, last heard, QRZ.com link, source credit incl. "Data provided by HamQTH.com"). LastHeardCard: onTap opens the sheet; place line "Name · City". LiveRxView looks up each new lastCallsign. Station > Callsign lookup: toggle, HamQTH username (AppStorage), password (Keychain), "Save and test HamQTH login". Backups CommsCards-20261125f, LiveRxView-20261125q, StationView-20261125h.
+- APIs written from memory (web fetch disabled); verify on device.
+- Build error 1: "Overlapping accesses to 'c'" in hamqthURL (optional URLComponents read+write in one statement) → fixed with guard var c + local encoded string.
 
 ## Rewrite 30: D6b VERIFIED + COMMITTED; D7a started (cty.dat)
 - D6b verified (Sal: "yes", file arrives). Added pre-filled share subject ("SkipZone Comms log: W6SAL, 9 contacts (last week, ADIF)") + message (format, count, UTC date span, station). Sal: "Looks great." Commit confirmed ("D6b log export..."). Backup LogExport-20261125.

@@ -114,11 +114,19 @@ struct LastHeardCard: View {
     let timeShowUTC: Bool
     let unitsMetric: Bool
     var onLog: (() -> Void)? = nil      // ADDED 2026-11-25 (D6a): LOG button
+    var onTap: (() -> Void)? = nil      // ADDED 2026-11-25 (D7b): tap the callsign for details
 
     var body: some View {
         // CHANGED 2026-11-25 (D6a): wrapped in an HStack to add the LOG button on the right
         HStack(alignment: .center, spacing: 12) {
-            lastHeardText
+            // CHANGED 2026-11-25 (D7b): the callsign side is tappable (opens the callsign sheet)
+            if !callsign.isEmpty, let onTap {
+                Button { onTap() } label: { lastHeardText.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows details about this callsign")
+            } else {
+                lastHeardText
+            }
             if !callsign.isEmpty, let onLog {
                 Button {
                     onLog()
@@ -167,8 +175,11 @@ struct LastHeardCard: View {
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
                             .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.4)))
-                        Text(country.name)
+                        // CHANGED 2026-11-25 (D7b): "Peter · Melbourne" when the online lookup knows them
+                        Text(placeText(countryName: country.name))
                             .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                 }
                 Text(detailLine)
@@ -178,6 +189,13 @@ struct LastHeardCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // (padding + background moved to body in D6a)
+    }
+
+    /// ADDED 2026-11-25 (D7b): "Peter · Melbourne", "Peter · Australia", or just "Australia".
+    private func placeText(countryName: String) -> String {
+        guard let info = cachedCallsignInfo(callsign) else { return countryName }
+        let place = info.location.isEmpty ? countryName : info.location
+        return info.name.isEmpty ? place : "\(info.name) · \(place)"
     }
 
     /// "QF22 · +12 dB · 2:05 PM · 7,850 mi" (parts are skipped when unknown).

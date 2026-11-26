@@ -32,6 +32,7 @@ struct LiveRxView: View {
     @AppStorage("stationGrid") private var myGrid = ""          // ADDED 2026-11-25 (D4b): for distance
     @AppStorage("stationCallsign") private var myCallsign = ""  // ADDED 2026-11-25 (D5): ID line on the PTT button
     @State private var logTarget: ContactEditTarget? = nil      // ADDED 2026-11-25 (D6a): log sheet
+    @State private var infoTarget: CallsignInfoTarget? = nil    // ADDED 2026-11-25 (D7b): callsign sheet
     @AppStorage("commsDetailsOpen") private var detailsOpen = false   // ADDED 2026-11-25 (D4d)
     @AppStorage("commsAudioOpen") private var audioOpen = false       // ADDED 2026-11-25 (D4d)
 
@@ -104,6 +105,11 @@ struct LiveRxView: View {
                                                                 snrDb: status.lastCallsignSnrDb,
                                                                 time: status.lastCallsignTime),
                                       isNew: true)
+                              },
+                              onTap: {   // ADDED 2026-11-25 (D7b): callsign details sheet
+                                  infoTarget = CallsignInfoTarget(callsign: status.lastCallsign,
+                                                                  snrDb: status.lastCallsignSnrDb,
+                                                                  time: status.lastCallsignTime)
                               })
 
                 // CHANGED 2026-11-25 (D4d): was `statusCard` and `audioCard` (both kept below, unused).
@@ -140,6 +146,14 @@ struct LiveRxView: View {
         // ADDED 2026-11-25 (D6a): "Log contact" form from the Last heard card's LOG button
         .sheet(item: $logTarget) { t in
             ContactEditView(contact: t.contact, isNew: t.isNew, onSaved: {})
+        }
+        // ADDED 2026-11-25 (D7b): callsign details + look up each newly decoded callsign
+        .sheet(item: $infoTarget) { t in
+            CallsignInfoView(target: t)
+        }
+        .onChange(of: status.lastCallsign) { _, newCall in
+            guard !newCall.isEmpty else { return }
+            Task { await lookupCallsign(newCall) }
         }
         .task {
             while !Task.isCancelled {           // screen refresh, 4 times a second
