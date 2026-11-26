@@ -1,6 +1,34 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 19, ~14:20 local)
+Date: 2026-11-25 (rewrite 21)
+Prompts since last update: 0
+
+## Rewrite 21: mockups LOCKED; Sal is starting D (UI pass) 2026-11-25
+- Added since rewrite 20 (all in canvas row "Direction A v2"):
+  - Online callsign lookup: Last heard card shows flag + country code + "Name · City/State, Country"; tap opens new A2-Callsign sheet (name, location, grid, distance + bearing, SNR, last heard, path mini-map, heard today, in log, LOG QSO, Open on QRZ.com).
+  - Lookup chain (proposed): FreeDV Reporter grid (free) → callook.info (US only, free, no key, FCC data; grid geocoded from mailing address, not exact) → HamQTH (worldwide, free account per user, asks for "Data provided by HamQTH.com") → QRZ (optional; full data needs user's XML subscription, $35.95/yr). Logins in iOS Keychain. Cache results. Show name + city only, never street address. Offline: country from callsign prefix only.
+  - Flags: built from the ISO country code as emoji (no image assets, no license). DXCC entities without an ISO flag (Market Reef, Sable Island, etc.) → code + globe icon. Flags on COMMS, Callsign sheet, Map station card, Log rows (Sal: "YES!!!").
+  - Station > Display: Units IMPERIAL / METRIC (Sal asked). Station > "Callsign lookup (when online)" toggle + sources.
+  - Map card Last TX now formatted (12:27 PM), per the Local/UTC setting.
+- To check before coding lookup: cty.dat (country-files.com) license for the offline prefix table; ADIF MODE/SUBMODE for RADE; VHF/UHF list vs ARRL band plan.
+- Open question to Sal: HamQTH setup in onboarding or only under Station > Sources?
+- Waterfall stutter (Sal 2026-11-25): rows are made every 64 ms (512-pt FFT at 8 kHz), but LiveRxView rebuilds the waterfall image only in its 250 ms refresh loop, so it jumps ~4 rows at a time. Proposed fix: separate ~20 fps waterfall redraw (only when a new row exists). Cost is tiny (192×160 image). Awaiting Sal's OK.
+
+## Rewrite 20: Sal chose DIRECTION A ("Field Radio"); v2 mockups published 2026-11-25
+- Sal's asks (all mocked up in canvas row "Direction A v2", same artifact link as below):
+  1. Receive page renamed COMMS with a big PTT "HOLD TO TALK" button (wired in Phase 2). Last heard card gets a quick LOG button.
+  2. Frequency tile opens a quick-reference sheet: HF FreeDV calling frequencies (tap to set) + VHF/UHF US calling frequencies (6 m 50.125 / FM 52.525; 2 m 144.200 / FM 146.520; 70 cm 432.100 / FM 446.000) + a band-edges tab. Note: LSB below 10 MHz, USB above.
+  3. LOG tab (like SkipJS8): Contacts (QSO) vs Heard (auto) toggle; stats (contacts, heard, best DX); day-grouped list. EXPORT screen: ADIF or CSV; range last day / week / month / year / all time; "include heard (SWL)" toggle; EMAIL button + Share/Save to Files.
+  4. STATION > Display: time shown as LOCAL or UTC (applies to Map, Last heard, Log; exports always UTC) + MI/KM. Fixes the raw ISO "Last TX" string on the Map card.
+- Nav is now 4 tabs: COMMS, MAP, LOG, STATION (Tests moves under Station > Diagnostics).
+- To verify before coding: ADIF MODE/SUBMODE for RADE (mockup shows DIGITALVOICE/RADE as a placeholder); VHF/UHF frequency list against the ARRL band plan.
+- NEXT: Sal reviews the A v2 row and comments; then (with his OK) code D in small steps.
+
+## UI MOCKUPS 2026-11-25 ~14:40 (before coding D)
+- Sal asked for mockups first. Claude Design canvas "SkipZone Comms UI Mockups": https://claude.ai/artifact/3WVYFR5XQfwt4CSaMm4U1X (private to Sal). Source files: Cowork outputs folder skipzone-mockups/project/ (temporary; canvas is the durable copy).
+- Two directions × four screens (390×844): A "Field Radio" (dark, tactical, amber readouts, Barlow Condensed + JetBrains Mono, Maidenhead grid on the map) and B "Clean" (Apple-style light cards, Inter, blue accent). Screens: Receive, Map, Station, First run (step 3 of 5: Connect your radio).
+- Mockup assumptions to confirm with Sal: 3 tabs (Receive, Map, Station; Tests moves to Station > Diagnostics); Last heard is the hero card; frequency + headphones as two tiles; Stop/Start as a big full-width button; Details and Audio/Sound collapsed by default; onboarding = 5 steps (welcome, callsign/grid, radio, headphones, first listen).
+- NEXT: Sal picks a direction (or a mix) and comments on nuances; then code D to match.
 
 ## Fixes VERIFIED 2026-11-25 ~14:25: Done button works; red me→transmitter lines gone. No shots seen (quiet band; shots only fire on named rx_reports, i.e. after a decoded End of Over).
 - D (UI pass) design proposed, awaiting OK: (1) Live RX: frequency + band/calling-frequency quick picker on the main page (synced with Station tab + Reporter freq_change); (2) headphones row shows the actual connected output (icon + name + "connected", warning if it's the radio); (3) presets as a drop-down menu; (4) tuning warning wording "Tuning looks off (receiver reads N Hz)"; (5) Hang Risk cleanup: AVAudioSession calls on one serial audio queue; (6) Live RX layout: status pill + Last heard up top, waterfall, then collapsible "Details" and "Audio" sections; (7) Station tab note: don't report from FreeDV and SkipZone Comms under the same callsign at once.
@@ -168,7 +196,14 @@ Root cause of earlier silence: QMX stuck state; fixed by power-cycling the QMX a
 - Move finished items to "Done" with the date. If something looks stale or contradictory, flag it under Open Questions; do not guess.
 - This file wins over other notes unless Sal says otherwise.
 
-## Where We Stopped (pick up here)
+## Where We Stopped (pick up here) [UPDATED rewrite 20]
+- RX, waterfall, Reporter (C1), callsign decode (C2), map + game mode (C3) all built and verified on device.
+- D (UI pass): Direction A chosen; A v2 mockups published; waiting on Sal's comments before any UI code.
+- E (Phase 2 TX planning) follows D.
+- Commits for C2, C3, game mode and the two fixes are NOT confirmed yet (last confirmed: b359ba9).
+- The 2026-11-24 notes below are history (the QMX stuck state was fixed by power-cycling + replugging USB).
+
+## Where We Stopped on 2026-11-24 (history)
 - Live RX on the iPhone works end to end (route, safety, 48 kHz 2 ch) but never synced on air tonight (7.1815 LSB net, then 20 m).
 - A/B check started: QMX plugged into the Mac running official FreeDV 2.4.1 (RADEV1, No PTT/CAT, playback External Headphones, mic Yeti, reporting W6SAL/CM97bg suggested). FreeDV ALSO shows no sync, a mostly BLACK waterfall (a few broadband streaks in the first ~17 s, then dark) and a near-empty Level meter → FreeDV is getting little/no audio from the QMX.
 - Ruled out by Sal's tests: QMX mode (LSB ↔ Digi: no change); AGC Threshold S 8 → 0 (no change; Claude asked Sal to restore 8).
@@ -183,7 +218,7 @@ Root cause of earlier silence: QMX stuck state; fixed by power-cycling the QMX a
 - Commits: b359ba9 confirmed. Phase 1 step 2 commit unconfirmed. Step 3 uncommitted (WIP commit suggested).
 
 ## Current Goal
-Get a healthy QMX receive level into FreeDV (Mac) and SkipZone Comms (iPhone), then prove a RADE decode (on air or local).
+Lock the Direction A v2 UI with Sal (COMMS + PTT, frequency reference, log + ADIF/CSV export, Local/UTC), then code D to match.
 
 ## QMX + FreeDV settings (FreeDV "Getting Started – QMX" page, uploaded 2026-11-24)
 - Use USB/LSB by band convention; NOT Digi mode (Digi = FSK only).

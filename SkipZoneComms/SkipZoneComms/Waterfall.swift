@@ -29,6 +29,7 @@ nonisolated let waterfallMaxHz: Double = 3000
 nonisolated struct WaterfallState {
     var pending: [Float] = []                   // audio waiting for the next 512-sample frame
     var rows: [[Float]] = []                    // rows[0] = newest, each row = waterfallBins dB values
+    var rowCount: Int = 0                       // ADDED 2026-11-25 (D1): bumps on every new row so the screen knows when to redraw
 }
 
 nonisolated let waterfallState = Mutex(WaterfallState())
@@ -66,6 +67,7 @@ nonisolated func waterfallPush(_ samples: UnsafePointer<Float>, count n: Int) {
             }
             st.rows.insert(row, at: 0)
             if st.rows.count > waterfallMaxRows { st.rows.removeLast() }
+            st.rowCount += 1                    // ADDED 2026-11-25 (D1)
         }
     }
 }
@@ -76,6 +78,11 @@ nonisolated func readWaterfallRows() -> [[Float]] {
 
 nonisolated func resetWaterfall() {
     waterfallState.withLock { $0 = WaterfallState() }
+}
+
+// ADDED 2026-11-25 (D1): how many rows have been made so far (cheap check, no copy of the rows).
+nonisolated func readWaterfallRowCount() -> Int {
+    waterfallState.withLock { st in st.rowCount }
 }
 
 // MARK: - Picture side (called by the screen)
@@ -163,5 +170,30 @@ struct WaterfallView: View {
             .font(.caption2.monospacedDigit())
             .foregroundStyle(.secondary)
         }
+    }
+}
+
+// MARK: - Smooth live waterfall (ADDED 2026-11-25, D1)
+//
+// The Live RX screen used to rebuild the waterfall in its 4x-a-second refresh, so ~4 rows
+// appeared at once, then a pause. This view checks ~20x a second on its own and redraws
+// only when a new row exists (a new row arrives every 64 ms). The image is 192 x 160 pixels,
+// so the extra work is tiny. Python analogy: a small polling loop that re-renders on change.
+struct LiveWaterfallView: View {
+    @State private var image: CGImage? = nil
+    @State private var lastCount = -1
+
+    var body: some View {
+        WaterfallView(image: image)
+            .task {
+                while !Task.isCancelled {
+                    let count = readWaterfallRowCount()
+                    if count != lastCount {
+                        lastCount = count
+                        image = makeWaterfallImage(readWaterfallRows())
+                    }
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+            }
     }
 }

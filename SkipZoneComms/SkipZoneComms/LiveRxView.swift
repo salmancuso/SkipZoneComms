@@ -67,7 +67,8 @@ struct LiveRxView: View {
                 .tint(live == nil ? .blue : .red)
                 .disabled(isStarting)
 
-                WaterfallView(image: waterfallImage)   // ADDED 2026-11-25 (feature B)
+                // WaterfallView(image: waterfallImage)   // ADDED 2026-11-25 (feature B); replaced by D1 below
+                LiveWaterfallView()   // CHANGED 2026-11-25 (D1): smooth redraw, ~20 checks a second
 
                 statusCard
 
@@ -282,7 +283,7 @@ struct LiveRxView: View {
 
     private func refresh() {
         status = readLiveStatus()
-        waterfallImage = makeWaterfallImage(readWaterfallRows())   // ADDED 2026-11-25 (feature B)
+        // waterfallImage = makeWaterfallImage(readWaterfallRows())   // ADDED 2026-11-25 (feature B); D1: LiveWaterfallView draws itself now
         // ADDED 2026-11-25 (feature C1): like FreeDV, a receive report every 10 s while in sync
         // (callsign "" until C2 decodes real callsigns). Dropped automatically if reporting is off.
         if status.running && status.sync && Date().timeIntervalSince(lastRxReport) >= 10 {
