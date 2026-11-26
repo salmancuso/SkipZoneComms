@@ -91,11 +91,35 @@ struct LiveRx {
 
 private let radioInputPorts: [AVAudioSession.Port] = [.headsetMic, .usbAudio, .lineIn]
 
-/// Call when the Live RX screen appears so AirPods show up in the route picker.
-func prepareSessionForPicker() {
+// MARK: - D8 (ADDED 2026-11-25): audio session work off the main thread
+//
+// Xcode's purple "AVAudioSession Hang Risk" warnings: setCategory / setActive /
+// setPreferredInput can block for a moment while iOS switches routes, so they shouldn't run on
+// the main (UI) thread. They now run on one serial background queue, in order, and the UI
+// awaits the result. Python analogy: run_in_executor(single_worker_pool, blocking_call).
+
+nonisolated let audioSessionQueue = DispatchQueue(label: "SkipZoneComms.audioSession", qos: .userInitiated)
+
+/// Runs blocking audio-session work on audioSessionQueue and waits for its result.
+nonisolated func onAudioSessionQueue<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+    await withCheckedContinuation { continuation in
+        audioSessionQueue.async { continuation.resume(returning: work()) }
+    }
+}
+
+nonisolated func prepareSessionForPickerBlocking() {
     let s = AVAudioSession.sharedInstance()
     try? s.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothA2DP])
     try? s.setActive(true)
+}
+
+/// Call when the Live RX screen appears so AirPods show up in the route picker.
+/// CHANGED 2026-11-25 (D8): now queued on audioSessionQueue (same calls as before).
+func prepareSessionForPicker() {
+    // let s = AVAudioSession.sharedInstance()
+    // try? s.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothA2DP])
+    // try? s.setActive(true)
+    audioSessionQueue.async { prepareSessionForPickerBlocking() }
 }
 
 /// "IN: QMX Transceiver · OUT: AirPods Pro"
@@ -106,8 +130,8 @@ func currentRouteText() -> String {
     return "IN: \(ins.isEmpty ? "none" : ins) · OUT: \(outs.isEmpty ? "none" : outs)"
 }
 
-/// RX route from the audio matrix. Returns the radio's name, or an error message.
-func configureLiveRxSession() async -> (ok: Bool, message: String, radioName: String) {
+/// D8: the blocking part of configureLiveRxSession, unchanged, run on audioSessionQueue.
+nonisolated func configureLiveRxSessionBlocking() -> (ok: Bool, message: String, radioName: String) {
     let s = AVAudioSession.sharedInstance()
     try? s.setActive(false, options: .notifyOthersOnDeactivation)
     do {
@@ -120,21 +144,33 @@ func configureLiveRxSession() async -> (ok: Bool, message: String, radioName: St
     }
     try? s.overrideOutputAudioPort(.none)
 
-    guard let radio = s.availableInputs?.first(where: { radioInputPorts.contains($0.portType) }) else {
+    let radioPorts: [AVAudioSession.Port] = [.headsetMic, .usbAudio, .lineIn]   // same as radioInputPorts
+    guard let radio = s.availableInputs?.first(where: { radioPorts.contains($0.portType) }) else {
         return (false, "No radio found. Plug the radio into the iPhone's USB-C port.", "")
     }
     do { try s.setPreferredInput(radio) } catch {
         return (false, "Couldn't select \(radio.portName): \(error.localizedDescription)", "")
     }
+    return (true, "", radio.portName)
+}
+
+/// RX route from the audio matrix. Returns the radio's name, or an error message.
+/// CHANGED 2026-11-25 (D8): the blocking session calls moved to configureLiveRxSessionBlocking()
+/// on audioSessionQueue; the 400 ms settle + read-back below are unchanged.
+func configureLiveRxSession() async -> (ok: Bool, message: String, radioName: String) {
+    let s = AVAudioSession.sharedInstance()
+    let setup = await onAudioSessionQueue { configureLiveRxSessionBlocking() }
+    guard setup.ok else { return setup }
+    let radioName = setup.radioName
     try? await Task.sleep(for: .milliseconds(400))     // let the route settle
 
-    // Read back: iOS can silently keep another input.
+    // Read back: iOS can silently keep another input. (Reading the route is quick; fine on main.)
     let ins = s.currentRoute.inputs
-    guard ins.contains(where: { $0.portName == radio.portName }) else {
+    guard ins.contains(where: { $0.portName == radioName }) else {
         let got = ins.map(\.portName).joined(separator: "+")
         return (false, "iOS kept the input on \(got). Unplug and replug the radio, then try again.", "")
     }
-    return (true, "", radio.portName)
+    return (true, "", radioName)
 }
 
 // MARK: - Start / stop

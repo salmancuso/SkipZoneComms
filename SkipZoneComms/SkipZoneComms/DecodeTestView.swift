@@ -185,15 +185,29 @@ struct DecodeTestView: View {
             status = "Not playing: output is \(check.name). Unplug the radio first (speech could key its VOX)."
             return
         }
-        do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-            try AVAudioSession.sharedInstance().setActive(true)
-            let p = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
-            p.play()
-            player = p
-            status = "Playing on \(check.name)."
-        } catch {
-            status = "Playback error: \(error.localizedDescription)"
+        // CHANGED 2026-11-25 (D8): session setup runs on audioSessionQueue (Hang Risk fix); same calls.
+        Task {
+            let sessionError: String? = await onAudioSessionQueue {
+                do {
+                    try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+                    try AVAudioSession.sharedInstance().setActive(true)
+                    return nil
+                } catch {
+                    return error.localizedDescription
+                }
+            }
+            if let sessionError {
+                status = "Playback error: \(sessionError)"
+                return
+            }
+            do {
+                let p = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
+                p.play()
+                player = p
+                status = "Playing on \(check.name)."
+            } catch {
+                status = "Playback error: \(error.localizedDescription)"
+            }
         }
     }
 
