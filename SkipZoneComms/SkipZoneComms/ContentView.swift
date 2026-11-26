@@ -24,6 +24,7 @@ struct ContentView: View {
                 .tabItem { Label("STATION", systemImage: "antenna.radiowaves.left.and.right") }
         }
         .onAppear { startReporterIfEnabled() }   // ADDED 2026-11-25: resume reporting if it was on
+        .task { await runLiveRxBackgroundLoop() }   // ADDED 2026-11-25 (D4a): receive keeps running on every tab
     }
 }
 

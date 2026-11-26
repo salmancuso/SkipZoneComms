@@ -16,6 +16,8 @@ struct LiveRxView: View {
     @State private var status = LiveStatus()
     @State private var routeText = ""
     @State private var speechAllowed = false
+    @State private var outputName = ""                       // ADDED 2026-11-25 (D4c)
+    @State private var outputIcon = "speaker.wave.2.fill"    // ADDED 2026-11-25 (D4c)
     @State private var isStarting = false
     @State private var message = "Plug in the radio, choose your headphones, then tap Start."
 
@@ -26,6 +28,10 @@ struct LiveRxView: View {
     @AppStorage("eqMidDb") private var eqMidDb: Double = 0
     @AppStorage("eqTrebleDb") private var eqTrebleDb: Double = 0
     @AppStorage(kTimeShowUTC) private var timeShowUTC = false   // ADDED 2026-11-25 (D2)
+    @AppStorage(kUnitsMetric) private var unitsMetric = false   // ADDED 2026-11-25 (D4b)
+    @AppStorage("stationGrid") private var myGrid = ""          // ADDED 2026-11-25 (D4b): for distance
+    @AppStorage("commsDetailsOpen") private var detailsOpen = false   // ADDED 2026-11-25 (D4d)
+    @AppStorage("commsAudioOpen") private var audioOpen = false       // ADDED 2026-11-25 (D4d)
 
     // ADDED 2026-11-25 (feature A): tuning warning. Counts 250 ms refresh ticks where the
     // receiver is in sync but reports a large frequency offset; warns after ~2 s.
@@ -40,22 +46,36 @@ struct LiveRxView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("COMMS")   // CHANGED 2026-11-25 (D3): was "Live RX"
                     .font(.largeTitle).bold()
-                Text(routeText)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+
+                // ADDED 2026-11-25 (D4b): Last heard card + frequency tile (CommsCards.swift)
+                LastHeardCard(callsign: status.lastCallsign, snrDb: status.lastCallsignSnrDb,
+                              time: status.lastCallsignTime, myGrid: myGrid,
+                              timeShowUTC: timeShowUTC, unitsMetric: unitsMetric)
+                // CHANGED 2026-11-25 (D4c): frequency + headphones tiles side by side (was FrequencyTile() alone)
+                HStack(alignment: .top, spacing: 10) {
+                    FrequencyTile()
+                    HeadphonesTile(name: outputName, ok: speechAllowed, icon: outputIcon)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+
+                // MOVED 2026-11-25 (D4d) into the Details section (the headphones tile shows the output now):
+                // Text(routeText)
+                //     .font(.footnote)
+                //     .foregroundStyle(.secondary)
 
                 // Apple's route picker: the only way AirPods win while a radio is plugged in.
-                HStack(spacing: 12) {
-                    RoutePickerButton()
-                        .frame(width: 44, height: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Choose headphones").font(.headline)
-                        Text(speechAllowed ? "Speech will play here."
-                                           : "Pick your AirPods. Speech stays muted while the output is the radio.")
-                            .font(.footnote)
-                            .foregroundStyle(speechAllowed ? .green : .orange)
-                    }
-                }
+                // MOVED 2026-11-25 (D4c) into HeadphonesTile (tap the tile). Old block kept for reference:
+                // HStack(spacing: 12) {
+                //     RoutePickerButton()
+                //         .frame(width: 44, height: 44)
+                //     VStack(alignment: .leading, spacing: 2) {
+                //         Text("Choose headphones").font(.headline)
+                //         Text(speechAllowed ? "Speech will play here."
+                //                            : "Pick your AirPods. Speech stays muted while the output is the radio.")
+                //             .font(.footnote)
+                //             .foregroundStyle(speechAllowed ? .green : .orange)
+                //     }
+                // }
 
                 Button {
                     toggleLive()
@@ -71,9 +91,10 @@ struct LiveRxView: View {
                 // WaterfallView(image: waterfallImage)   // ADDED 2026-11-25 (feature B); replaced by D1 below
                 LiveWaterfallView()   // CHANGED 2026-11-25 (D1): smooth redraw, ~20 checks a second
 
-                statusCard
-
-                audioCard   // ADDED 2026-11-25
+                // CHANGED 2026-11-25 (D4d): was `statusCard` and `audioCard` (both kept below, unused).
+                statusStrip
+                detailsSection
+                audioSection
 
                 Text(message)
                     .font(.footnote)
@@ -82,7 +103,12 @@ struct LiveRxView: View {
             .padding()
         }
         .onAppear {
-            prepareSessionForPicker()
+            // ADDED 2026-11-25 (D4a): pick up the shared receiver (it may have been stopped by Diagnostics).
+            if live != nil && activeLiveRx == nil {
+                live = nil
+                message = "Stopped (Diagnostics needed the audio)."
+            }
+            if live == nil { prepareSessionForPicker() }   // CHANGED (D4a): don't touch the session mid-receive
             setInputTrim(db: Float(inputTrimDb))   // ADDED 2026-11-25
             refresh()
         }
@@ -92,15 +118,10 @@ struct LiveRxView: View {
         .onChange(of: eqBassDb) { applySpeechSettings() }
         .onChange(of: eqMidDb) { applySpeechSettings() }
         .onChange(of: eqTrebleDb) { applySpeechSettings() }
-        .onDisappear {
-            // Leaving the tab stops receive, so the Tests tab can't fight over the audio session.
-            if let l = live {
-                stopLiveRx(l)
-                live = nil
-                message = "Stopped (left the Live RX tab)."
-            }
-            UIApplication.shared.isIdleTimerDisabled = false   // ADDED 2026-11-24: allow auto-lock again
-        }
+        // CHANGED 2026-11-25 (D4a): leaving the tab no longer stops receive. Old code kept for reference:
+        //   if let l = live { stopLiveRx(l); live = nil; message = "Stopped (left the Live RX tab)." }
+        //   UIApplication.shared.isIdleTimerDisabled = false
+        // Safety mute + Reporter reports now run in LiveRxBackground.swift on every tab.
         .task {
             while !Task.isCancelled {           // screen refresh, 4 times a second
                 refresh()
@@ -108,6 +129,145 @@ struct LiveRxView: View {
             }
         }
     }
+
+    // MARK: - D4d sections (ADDED 2026-11-25): status strip always visible; Details and Audio collapse.
+
+    private var statusStrip: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(status.sync ? Color.green : Color.gray)
+                    .frame(width: 14, height: 14)
+                Text(status.sync ? "SYNC" : (status.running ? "Searching..." : "Idle"))
+                    .bold()
+                if status.sync {
+                    Text("SNR \(f1(status.snrDb)) dB").monospacedDigit()
+                }
+                Spacer()
+            }
+            Text("Input level: \(f1(status.inputDbfs)) dBFS\(levelHint)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(levelColor)
+            // Tuning warning stays visible (feature A), new wording per D4d.
+            if offTuneTicks >= offTuneTicksToWarn {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Tuning looks off (receiver reads \(Int(status.freqOffsetHz.rounded())) Hz)",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .bold()
+                    Text("Both radios must show the same frequency and sideband (USB/LSB). Good SNR with robotic, garbled speech usually means a frequency mismatch.")
+                        .font(.caption)
+                }
+                .foregroundStyle(.orange)
+                .padding(.top, 2)
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var detailsSection: some View {
+        DisclosureGroup(isExpanded: $detailsOpen) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(routeText).font(.footnote).foregroundStyle(.secondary)
+                Text("Freq offset: \(status.sync ? f1(status.freqOffsetHz) + " Hz" : "--")")
+                Text("Sync: \(f1(status.syncPercent))% of symbols")
+                Text("End of Over frames: \(status.eooCount)")
+                Text("Speech: \(f1(status.speechSeconds)) s of \(f1(status.inSeconds)) s received")
+                if status.dropped > 0 {
+                    Text("Dropped samples: \(status.dropped)").foregroundStyle(.red)
+                }
+                Text("Level guide: about -47 dBFS is live 40 m band noise; below -80 means little or no audio from the radio.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .font(.body.monospacedDigit())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 6)
+        } label: {
+            HStack {
+                Text("Details").font(.headline).foregroundStyle(.primary)
+                Spacer()
+                Text(status.sync ? "\(f1(status.freqOffsetHz)) Hz" : "--")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var audioSection: some View {
+        DisclosureGroup(isExpanded: $audioOpen) {
+            VStack(alignment: .leading, spacing: 10) {
+                presetMenu
+                sliderRow("Radio input", value: $inputTrimDb, range: -12...24,
+                          note: "Fixes a too-quiet or too-hot radio. Doesn't improve weak-signal copy.")
+                sliderRow("Speech volume", value: $speechVolumeDb, range: 0...18, note: nil)
+                sliderRow("Bass", value: $eqBassDb, range: -12...12, note: nil)
+                sliderRow("Mid", value: $eqMidDb, range: -12...12, note: nil)
+                sliderRow("Treble", value: $eqTrebleDb, range: -12...12, note: nil)
+                Button("Reset audio to flat") {
+                    inputTrimDb = 0
+                    speechVolumeDb = 0
+                    eqBassDb = 0
+                    eqMidDb = 0
+                    eqTrebleDb = 0
+                }
+                .font(.footnote)
+            }
+            .padding(.top, 6)
+        } label: {
+            HStack {
+                Text("Audio").font(.headline).foregroundStyle(.primary)
+                Spacer()
+                Text(currentPresetName)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var currentPresetName: String {
+        matchingPreset(bassDb: eqBassDb, midDb: eqMidDb, trebleDb: eqTrebleDb, volumeDb: speechVolumeDb)?.name ?? "Custom"
+    }
+
+    /// Presets as a drop-down (replaces the row of buttons in presetPicker, which is kept below).
+    private var presetMenu: some View {
+        let current = matchingPreset(bassDb: eqBassDb, midDb: eqMidDb,
+                                     trebleDb: eqTrebleDb, volumeDb: speechVolumeDb)
+        return VStack(alignment: .leading, spacing: 4) {
+            Menu {
+                ForEach(audioPresets) { preset in
+                    Button {
+                        applyPreset(preset)
+                    } label: {
+                        if preset.id == current?.id {
+                            Label(preset.name, systemImage: "checkmark")
+                        } else {
+                            Text(preset.name)
+                        }
+                    }
+                }
+            } label: {
+                HStack {
+                    Text("Preset").foregroundStyle(.primary)
+                    Spacer()
+                    Text(current?.name ?? "Custom").bold()
+                    Image(systemName: "chevron.up.chevron.down").font(.caption)
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.15)))
+            }
+            if let current {
+                Text(current.useFor).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: - Pre-D4d cards (no longer shown; kept for reference)
 
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -125,12 +285,12 @@ struct LiveRxView: View {
             Text("Freq offset: \(status.sync ? f1(status.freqOffsetHz) + " Hz" : "--")")
             Text("Sync: \(f1(status.syncPercent))% of symbols")
             Text("End of Over frames: \(status.eooCount)")
-            // ADDED 2026-11-25 (feature C2)
-            if !status.lastCallsign.isEmpty {
-                Text("Last heard: \(status.lastCallsign) · SNR \(f1(status.lastCallsignSnrDb)) dB\(heardTimeText)")
-                    .bold()
-                    .foregroundStyle(.blue)
-            }
+            // ADDED 2026-11-25 (feature C2). MOVED 2026-11-25 (D4b) to LastHeardCard at the top; kept for reference:
+            // if !status.lastCallsign.isEmpty {
+            //     Text("Last heard: \(status.lastCallsign) · SNR \(f1(status.lastCallsignSnrDb)) dB\(heardTimeText)")
+            //         .bold()
+            //         .foregroundStyle(.blue)
+            // }
             Text("Speech: \(f1(status.speechSeconds)) s of \(f1(status.inSeconds)) s received")
             if status.dropped > 0 {
                 Text("Dropped samples: \(status.dropped)").foregroundStyle(.red)
@@ -266,6 +426,7 @@ struct LiveRxView: View {
         if let l = live {
             stopLiveRx(l)
             live = nil
+            activeLiveRx = nil   // ADDED 2026-11-25 (D4a)
             message = "Stopped."
             UIApplication.shared.isIdleTimerDisabled = false   // ADDED 2026-11-24: allow auto-lock again
             return
@@ -275,6 +436,7 @@ struct LiveRxView: View {
         Task {
             let result = await startLiveRx()
             live = result.live
+            activeLiveRx = result.live   // ADDED 2026-11-25 (D4a): share with the background loop
             message = result.message
             isStarting = false
             // ADDED 2026-11-24: keep the screen awake while receiving (iOS pauses the app when it locks)
@@ -288,10 +450,11 @@ struct LiveRxView: View {
         // waterfallImage = makeWaterfallImage(readWaterfallRows())   // ADDED 2026-11-25 (feature B); D1: LiveWaterfallView draws itself now
         // ADDED 2026-11-25 (feature C1): like FreeDV, a receive report every 10 s while in sync
         // (callsign "" until C2 decodes real callsigns). Dropped automatically if reporting is off.
-        if status.running && status.sync && Date().timeIntervalSince(lastRxReport) >= 10 {
-            reporterSendReceive(callsign: "", snr: Int(status.snrDb.rounded()))
-            lastRxReport = Date()
-        }
+        // MOVED 2026-11-25 (D4a) to liveRxBackgroundTick() so it keeps going on other tabs:
+        // if status.running && status.sync && Date().timeIntervalSince(lastRxReport) >= 10 {
+        //     reporterSendReceive(callsign: "", snr: Int(status.snrDb.rounded()))
+        //     lastRxReport = Date()
+        // }
         // ADDED 2026-11-25 (feature A): track sustained large offsets while in sync.
         if status.running && status.sync && abs(status.freqOffsetHz) > offTuneLimitHz {
             offTuneTicks += 1
@@ -301,6 +464,8 @@ struct LiveRxView: View {
         routeText = currentRouteText()
         let check = speechOutputCheck()
         speechAllowed = check.ok
+        outputName = check.name              // ADDED 2026-11-25 (D4c)
+        outputIcon = currentOutputIcon()     // ADDED 2026-11-25 (D4c)
         if let l = live {
             l.player.volume = check.ok ? 1 : 0          // re-check every refresh (route can change)
             if !l.engine.isRunning {

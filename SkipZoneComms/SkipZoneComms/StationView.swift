@@ -141,9 +141,12 @@ struct StationView: View {
                 Section("More") {
                     NavigationLink {
                         DecodeTestView()
+                            .onAppear { stopActiveLiveRx() }   // ADDED 2026-11-25 (D4a): tests need the audio session
                     } label: {
                         Label("Diagnostics (decode tests)", systemImage: "checklist")
                     }
+                    Text("Opening Diagnostics stops receive on COMMS.")   // ADDED 2026-11-25 (D4a)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Station")

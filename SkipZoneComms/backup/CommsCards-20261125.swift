@@ -1,0 +1,264 @@
+//
+//  CommsCards.swift
+//  SkipZone Comms: top of the COMMS screen (feature D4b, Direction A v2 mockup).
+//   - LastHeardCard: big callsign + grid · SNR · time · distance
+//   - FrequencyTile: your dial frequency, sideband and band; tap for the quick reference
+//   - FrequencySheet: FreeDV HF calling frequencies + VHF/UHF calling frequencies
+//  Created 2026-11-25 by Claude for Sal Mancuso (W6SAL).
+//
+//  Sources for the lists:
+//   - HF: FreeDV Reporter "Calling Frequencies" list (Sal's screenshot, 2026-11-24).
+//   - VHF/UHF: ARRL calling frequencies (6 m 50.125/52.525, 2 m 144.200/146.520,
+//     1.25 m 222.100/223.500, 70 cm 432.100/446.000), checked 2026-11-25.
+//  Structs and free functions only.
+//
+
+import SwiftUI
+import Foundation
+import CoreLocation
+
+// MARK: - Data
+
+struct QuickFrequency: Identifiable {
+    var id: String { band + mhz }
+    let band: String
+    let mhz: String          // as typed on the Station tab, e.g. "14.236"
+    let mode: String         // USB / LSB / FM
+    let note: String
+    let selectable: Bool     // FM calling channels are reference only (RADE needs SSB)
+}
+
+let freedvCallingHF: [QuickFrequency] = [
+    QuickFrequency(band: "20 m", mhz: "14.236", mode: "USB", note: "Most used", selectable: true),
+    QuickFrequency(band: "20 m", mhz: "14.240", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "40 m", mhz: "7.177", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "40 m", mhz: "7.197", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "40 m", mhz: "7.1815", mode: "LSB", note: "US net", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.625", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.643", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.693", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.697", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.803", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "160 m", mhz: "1.870", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "60 m", mhz: "5.4035", mode: "USB", note: "Channel", selectable: true),
+    QuickFrequency(band: "60 m", mhz: "5.3685", mode: "USB", note: "Channel", selectable: true),
+    QuickFrequency(band: "17 m", mhz: "18.118", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "15 m", mhz: "21.313", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "12 m", mhz: "24.933", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "10 m", mhz: "28.330", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "10 m", mhz: "28.720", mode: "USB", note: "", selectable: true),
+]
+
+let vhfUhfCalling: [QuickFrequency] = [
+    QuickFrequency(band: "6 m", mhz: "50.125", mode: "USB", note: "SSB calling", selectable: true),
+    QuickFrequency(band: "6 m", mhz: "52.525", mode: "FM", note: "FM calling", selectable: false),
+    QuickFrequency(band: "2 m", mhz: "144.200", mode: "USB", note: "SSB calling", selectable: true),
+    QuickFrequency(band: "2 m", mhz: "146.520", mode: "FM", note: "FM calling", selectable: false),
+    QuickFrequency(band: "1.25 m", mhz: "222.100", mode: "USB", note: "SSB calling", selectable: true),
+    QuickFrequency(band: "1.25 m", mhz: "223.500", mode: "FM", note: "FM calling", selectable: false),
+    QuickFrequency(band: "70 cm", mhz: "432.100", mode: "USB", note: "SSB calling", selectable: true),
+    QuickFrequency(band: "70 cm", mhz: "446.000", mode: "FM", note: "FM calling", selectable: false),
+]
+
+// MARK: - Helpers
+
+/// "14.236" → 14_236_000. nil if it isn't a number.
+func mhzTextToHz(_ text: String) -> UInt64? {
+    guard let mhz = Double(text.trimmingCharacters(in: .whitespaces)), mhz > 0 else { return nil }
+    return UInt64((mhz * 1_000_000).rounded())
+}
+
+/// FreeDV follows the SSB habit: LSB below 10 MHz, USB above. 60 m is USB by rule.
+func sidebandFor(hz: UInt64) -> String {
+    if hz >= 5_330_000 && hz <= 5_410_000 { return "USB" }
+    return hz < 10_000_000 ? "LSB" : "USB"
+}
+
+/// HF bands from the map's list, plus the VHF/UHF bands the sheet offers.
+func quickBandName(hz: UInt64) -> String? {
+    if let hf = bandName(for: hz) { return hf }
+    switch hz {
+    case 50_000_000...54_000_000: return "6 m"
+    case 144_000_000...148_000_000: return "2 m"
+    case 222_000_000...225_000_000: return "1.25 m"
+    case 420_000_000...450_000_000: return "70 cm"
+    default: return nil
+    }
+}
+
+/// Grid for a callsign: a live FreeDV Reporter station first, then the callsign → grid memory.
+func gridForCallsign(_ callsign: String) -> String? {
+    let cs = callsign.uppercased()
+    if let s = readReporterStations().first(where: { $0.callsign.uppercased() == cs && !$0.grid.isEmpty }) {
+        return s.grid
+    }
+    return rememberedGrid(callsign: cs)
+}
+
+/// Great-circle distance between two grid squares (their centers), in meters.
+func distanceMeters(fromGrid a: String, toGrid b: String) -> Double? {
+    guard let p = gridCenter(a), let q = gridCenter(b) else { return nil }
+    return CLLocation(latitude: p.latitude, longitude: p.longitude)
+        .distance(from: CLLocation(latitude: q.latitude, longitude: q.longitude))
+}
+
+// MARK: - Last heard card
+
+struct LastHeardCard: View {
+    let callsign: String
+    let snrDb: Float
+    let time: Date?
+    let myGrid: String
+    let timeShowUTC: Bool
+    let unitsMetric: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("LAST HEARD")
+                .font(.caption.weight(.semibold))
+                .tracking(1.5)
+                .foregroundStyle(.secondary)
+            if callsign.isEmpty {
+                Text("Nothing decoded yet")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text("Callsigns show up here at the end of each over.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(callsign)
+                    .font(.system(size: 34, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.orange)
+                Text(detailLine)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// "QF22 · +12 dB · 2:05 PM · 7,850 mi" (parts are skipped when unknown).
+    private var detailLine: String {
+        var parts: [String] = []
+        let grid = gridForCallsign(callsign)
+        if let grid { parts.append(grid) }
+        parts.append(String(format: "%+.0f dB", Double(snrDb)))
+        if let time { parts.append(formatClock(time, utc: timeShowUTC)) }
+        if let grid, let m = distanceMeters(fromGrid: myGrid, toGrid: grid) {
+            parts.append(formatDistance(meters: m, metric: unitsMetric))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - Frequency tile
+
+struct FrequencyTile: View {
+    @AppStorage("stationFrequencyMHz") private var frequencyMHz = "14.236"
+    @State private var showSheet = false
+
+    var body: some View {
+        Button {
+            showSheet = true
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("FREQUENCY ▾")
+                    .font(.caption.weight(.semibold))
+                    .tracking(1.5)
+                    .foregroundStyle(.secondary)
+                Text(frequencyMHz.isEmpty ? "--" : frequencyMHz)
+                    .font(.system(.title2, design: .monospaced).weight(.bold))
+                    .foregroundStyle(.primary)
+                Text(subLine)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showSheet) {
+            FrequencySheet()
+        }
+    }
+
+    private var subLine: String {
+        guard let hz = mhzTextToHz(frequencyMHz) else { return "Tap to choose" }
+        let band = quickBandName(hz: hz).map { " · \($0)" } ?? ""
+        return "MHz · " + sidebandFor(hz: hz) + band
+    }
+}
+
+// MARK: - Quick-reference sheet
+
+struct FrequencySheet: View {
+    @AppStorage("stationFrequencyMHz") private var frequencyMHz = "14.236"
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(freedvCallingHF) { row($0) }
+                } header: {
+                    Text("FreeDV calling frequencies (HF)")
+                } footer: {
+                    Text("FreeDV uses LSB below 10 MHz (60 m is USB) and USB above. Set your radio to match.")
+                }
+                Section {
+                    ForEach(vhfUhfCalling) { row($0) }
+                } header: {
+                    Text("VHF / UHF calling (US band plan)")
+                } footer: {
+                    Text("RADE needs SSB, so FM calling channels are shown for reference only. For any other frequency, type it on the Station tab.")
+                }
+            }
+            .navigationTitle("Frequencies")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func row(_ q: QuickFrequency) -> some View {
+        Button {
+            choose(q)
+        } label: {
+            HStack(spacing: 10) {
+                Text(q.band).bold().frame(width: 58, alignment: .leading)
+                Text(q.mhz).font(.body.monospacedDigit()).bold()
+                Text(q.mode).foregroundStyle(.secondary)
+                Spacer()
+                if !q.note.isEmpty {
+                    Text(q.note).font(.caption).foregroundStyle(.secondary)
+                }
+                if isCurrent(q) {
+                    Image(systemName: "checkmark").foregroundStyle(.blue)
+                }
+            }
+            .foregroundStyle(q.selectable ? Color.primary : Color.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!q.selectable)
+    }
+
+    private func isCurrent(_ q: QuickFrequency) -> Bool {
+        guard let a = mhzTextToHz(frequencyMHz), let b = mhzTextToHz(q.mhz) else { return false }
+        return a == b
+    }
+
+    /// Same effect as typing it on the Station tab: saves it and tells FreeDV Reporter.
+    private func choose(_ q: QuickFrequency) {
+        frequencyMHz = q.mhz
+        if let hz = mhzTextToHz(q.mhz) { reporterSetFrequency(hz: hz) }
+        dismiss()
+    }
+}

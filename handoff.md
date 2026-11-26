@@ -1,7 +1,21 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 23, ~17:05 local)
+Date: 2026-11-25 (rewrite 25)
 Prompts since last update: 0
+
+## Rewrite 25: D4a + D4b VERIFIED; D4c WRITTEN (not yet built). D4a-D4c NOT committed yet.
+- D4a verified (Sal: "yup"): RX keeps running across tabs.
+- D4b verified (Sal: "Yes"): new CommsCards.swift with LastHeardCard (callsign, grid via live Reporter station or callsign→grid memory, SNR, time per Local/UTC, distance per units), FrequencyTile (freq · MHz · sideband · band) and FrequencySheet (FreeDV HF calling list + VHF/UHF ARRL calling list; FM rows reference-only; tap = save stationFrequencyMHz + reporterSetFrequency). Helpers: mhzTextToHz, sidebandFor (LSB < 10 MHz, 60 m USB), quickBandName (HF from hamBands + 6 m/2 m/1.25 m/70 cm), gridForCallsign, distanceMeters. Old status-card "Last heard" line commented out. Backup LiveRxView-20261125k.
+- VHF/UHF calling frequencies checked 2026-11-25 against ARRL listings (arrl.org band plan / "Fishing for Contacts" PDF).
+- D4c WRITTEN: HeadphonesTile in CommsCards.swift (icon via currentOutputIcon(), device name from speechOutputCheck().name, green "Connected" or orange "Muted: output is the radio"); RoutePickerButton stretched over the tile at opacity 0.02 so a tap anywhere opens Apple's picker (TO VERIFY: taps near the tile edges). Tiles side by side in an HStack (.fixedSize vertical). Old route-picker block commented out. Safety mute unchanged. Backups LiveRxView-20261125l, CommsCards-20261125.
+- NEXT: Sal builds/tests D4c; then D4d (collapsible Details/Audio, presets drop-down, tuning wording "Tuning looks off (receiver reads N Hz)"); commit after D4.
+
+## Rewrite 24: D3 DONE + VERIFIED; D2+D3 COMMITTED; D4a WRITTEN (build fix applied, not yet verified)
+- D3 (Sal: "yes"): tabs COMMS (LiveRxView, title "COMMS"), MAP, LOG (new LogView.swift placeholder, ContentUnavailableView), STATION. Tests moved to Station > More > "Diagnostics (decode tests)" (NavigationLink to DecodeTestView). Old tab list kept as a comment in ContentView. Backups: ContentView-20261125c, StationView-20261125c, LiveRxView-20261125i.
+- Sal confirmed commit of D2 + D3.
+- D4 split: D4a keep RX across tabs; D4b Last heard card + frequency tile/quick-reference sheet; D4c headphones tile with real device name; D4d collapsible Details/Audio, presets drop-down, tuning wording.
+- D4a WRITTEN: new LiveRxBackground.swift (global activeLiveRx: LiveRx?; liveRxBackgroundTick() = safety mute + 10 s Reporter rx_report; runLiveRxBackgroundLoop() started from ContentView .task; stopActiveLiveRx()). LiveRxView: onDisappear no longer stops RX (old code commented); sets/clears activeLiveRx on start/stop; onAppear re-syncs and skips prepareSessionForPicker while receiving; its rx_report moved (commented) to the background loop. Station > Diagnostics calls stopActiveLiveRx() on appear + note. Backups: ContentView-20261125d, StationView-20261125d, LiveRxView-20261125j.
+- First build FAILED: "Property 'volume' is not available due to missing import of defining module 'AVFAudio'" → added `import AVFAudio` to LiveRxBackground.swift. Awaiting rebuild + test (start RX, visit MAP ~20 s, return).
 
 ## Rewrite 23: D2 DONE + VERIFIED on device 2026-11-25 (not yet committed)
 - New file SkipZoneComms/DisplayFormat.swift: keys kTimeShowUTC ("timeShowUTC", default false = Local) and kUnitsMetric ("unitsMetric", default false = Imperial); parseReporterTime (strips the 6-digit fraction, then ISO8601DateFormatter), formatClock(date, utc:) (Local "12:27 PM" / "Nov 24, 12:27 PM"; UTC "20:27Z" / "24 Nov 20:27Z"), formatReporterTime, formatDistance(meters:, metric:) ("7,850 mi" / "12,634 km").
@@ -370,6 +384,7 @@ Restore these values if a change makes things worse.
 - ~/programming/js8-mobile; on air 2026-10-15 with the QMX (Digi mode, VOX). Lessons: one serial audioQueue; TX stereo at hardware rate; uploads read-only; repos out of iCloud.
 
 ## Gotchas Learned
+- Xcode 27 member import visibility: every NEW Swift file must import each module whose members it touches (AVFAudio for AVAudioPlayerNode.volume, UIKit, CoreGraphics...), even if another file already imports it. (2026-11-25)
 - Xcode: Cmd+B only builds (silent "Build Succeeded"); Cmd+R (▶) is what installs and relaunches on the iPhone. Always say Cmd+R when Sal needs to test on device. (2026-11-25)
 - Backups: use cp -n and check the name is free; an older MapView-20261125b.swift was overwritten once. (2026-11-25)
 - QMX default settings can give FreeDV no/very weak waterfall; fix reported by FreeDV: QMX AGC threshold = 0. (Being verified.)
