@@ -30,6 +30,7 @@ struct LiveRxView: View {
     @AppStorage(kTimeShowUTC) private var timeShowUTC = false   // ADDED 2026-11-25 (D2)
     @AppStorage(kUnitsMetric) private var unitsMetric = false   // ADDED 2026-11-25 (D4b)
     @AppStorage("stationGrid") private var myGrid = ""          // ADDED 2026-11-25 (D4b): for distance
+    @AppStorage("stationCallsign") private var myCallsign = ""  // ADDED 2026-11-25 (D5): ID line on the PTT button
     @AppStorage("commsDetailsOpen") private var detailsOpen = false   // ADDED 2026-11-25 (D4d)
     @AppStorage("commsAudioOpen") private var audioOpen = false       // ADDED 2026-11-25 (D4d)
 
@@ -44,13 +45,11 @@ struct LiveRxView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("COMMS")   // CHANGED 2026-11-25 (D3): was "Live RX"
+                Text("SkipZone Comms")   // CHANGED 2026-11-25 (Sal): was "COMMS" (D3), before that "Live RX"
                     .font(.largeTitle).bold()
 
                 // ADDED 2026-11-25 (D4b): Last heard card + frequency tile (CommsCards.swift)
-                LastHeardCard(callsign: status.lastCallsign, snrDb: status.lastCallsignSnrDb,
-                              time: status.lastCallsignTime, myGrid: myGrid,
-                              timeShowUTC: timeShowUTC, unitsMetric: unitsMetric)
+                // MOVED 2026-11-25 (D5 layout, Sal): Last heard now sits below the PTT button.
                 // CHANGED 2026-11-25 (D4c): frequency + headphones tiles side by side (was FrequencyTile() alone)
                 HStack(alignment: .top, spacing: 10) {
                     FrequencyTile()
@@ -90,6 +89,14 @@ struct LiveRxView: View {
 
                 // WaterfallView(image: waterfallImage)   // ADDED 2026-11-25 (feature B); replaced by D1 below
                 LiveWaterfallView()   // CHANGED 2026-11-25 (D1): smooth redraw, ~20 checks a second
+
+                // ADDED 2026-11-25 (D5): PTT button, disabled until transmit (Phase 2)
+                PTTButton(callsign: myCallsign, enabled: false)
+
+                // MOVED here 2026-11-25 (Sal): order is now tiles → Start/Stop → waterfall → PTT → Last heard
+                LastHeardCard(callsign: status.lastCallsign, snrDb: status.lastCallsignSnrDb,
+                              time: status.lastCallsignTime, myGrid: myGrid,
+                              timeShowUTC: timeShowUTC, unitsMetric: unitsMetric)
 
                 // CHANGED 2026-11-25 (D4d): was `statusCard` and `audioCard` (both kept below, unused).
                 statusStrip

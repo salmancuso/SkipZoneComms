@@ -1,7 +1,12 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 26)
-Prompts since last update: 2
+Date: 2026-11-25 (rewrite 27)
+Prompts since last update: 0
+
+## Rewrite 27: SETUP VERIFIED + COMMITTED; D5 WRITTEN (not yet built)
+- Setup flow verified (Sal: "Good job on the initial question/instructions"). Sal confirmed commit "D4 COMMS layout, first-run setup, inclusive wording" (hash not captured). Sal will edit Project Instructions to drop Scout/JOTA wording himself.
+- D5 WRITTEN: PTTButton in CommsCards.swift (mic icon, "HOLD TO TALK", dimmed + allowsHitTesting(false) until enabled; subtitle "Transmit is coming in a future update"; when enabled shows "PTT: radio VOX · ID <CALL> at end of over"). Placed on COMMS right under the waterfall (LiveRxView reads stationCallsign). Station gets a "Transmit" section: PTT method = Radio VOX (placeholder) + note. Backups LiveRxView-20261125n, CommsCards-20261125b, StationView-20261125f.
+- Remaining D: D6 log + LOG tab + ADIF/CSV export; D7 callsign lookup + flags; D8 Hang Risk cleanup. Then E (Phase 2 TX planning).
 
 ## DECISION 2026-11-25 (Sal): INCLUSIVE AUDIENCE. The app is for anyone interested in ham radio, NOT a Scout tool. Never put "Scout", "Scouts", "JOTA" or "Jamboree" in the app, its docs, store listing, mockups or handoff. Say "new operators", "club stations", "field days", "anyone getting into the hobby" instead. Removed from AudioPresets ("Noisy rooms and field days"), SetupView (control operator example = "a new operator at a club station"), mockups, and this file. Note: the original kickoff brief (Project Instructions) still mentions Scouts/JOTA in its success criteria; Sal may want to edit that himself.
 

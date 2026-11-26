@@ -102,6 +102,13 @@ struct StationView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
+                // ADDED 2026-11-25 (D5): transmit settings placeholder (Phase 2 fills this in)
+                Section("Transmit") {
+                    LabeledContent("PTT method", value: "Radio VOX")
+                    Text("Transmit is coming in a future update. VOX on the radio is the first PTT option; CAT control may follow.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+
                 // ADDED 2026-11-25 (D2): Local/UTC and Imperial/Metric
                 Section("Display") {
                     Picker("Time shown as", selection: $timeShowUTC) {

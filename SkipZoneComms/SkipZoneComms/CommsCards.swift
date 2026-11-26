@@ -255,6 +255,42 @@ struct HeadphonesTile: View {
     }
 }
 
+// MARK: - PTT button (ADDED 2026-11-25, D5)
+
+/// Big "HOLD TO TALK" button. Shown now so the COMMS layout is final; disabled until
+/// transmit is built (Phase 2). When enabled later, press/release will key and unkey.
+struct PTTButton: View {
+    let callsign: String
+    let enabled: Bool
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "mic.fill")
+                .font(.system(size: 30))
+            Text("HOLD TO TALK")
+                .font(.title2.weight(.heavy))
+                .tracking(4)
+            Text(enabled ? "PTT: radio VOX · ID \(idCall) at end of over"
+                         : "Transmit is coming in a future update")
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+        }
+        .foregroundStyle(enabled ? Color.orange : Color.orange.opacity(0.45))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 22)
+        .background(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(enabled ? Color.orange : Color.orange.opacity(0.35), lineWidth: 3)
+        )
+        .contentShape(Rectangle())
+        .accessibilityLabel("Hold to talk")
+        .accessibilityHint(enabled ? "Press and hold to transmit" : "Transmit isn't available yet")
+        .allowsHitTesting(enabled)
+    }
+
+    private var idCall: String { callsign.isEmpty ? "your callsign" : callsign.uppercased() }
+}
+
 // MARK: - Quick-reference sheet
 
 struct FrequencySheet: View {
