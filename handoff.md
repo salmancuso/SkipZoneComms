@@ -1,7 +1,14 @@
 # SkipZone Comms handoff.md
 Session: 2 (same chat, continued 2026-11-25)
-Date: 2026-11-25 (rewrite 28)
+Date: 2026-11-25 (rewrite 29)
 Prompts since last update: 0
+
+## Rewrite 29: custom freq + D6a VERIFIED, D6a COMMITTED; D6b WRITTEN (not yet built)
+- Custom frequency entry verified (Sal: "Yup").
+- ADIF finding (2026-11-25): FREEDV is an official SUBMODE of DIGITALVOICE since ADIF 3.1.6 (adif.org 3.1.6/3.1.7 change logs). No RADE submode, so "RADE V1" goes in COMMENT.
+- D6a verified + committed ("D6a contact log: JSON storage, LOG button, LOG tab, add/edit form"): ContactLog.swift (nonisolated LogContact Codable struct; contact-log.json in Documents; load/save/add/update/delete; makeContactDraft prefills from Last heard + current freq + my call/grid; hzToMHzText). LogView.swift: day-grouped list (Local/UTC), swipe delete, tap edit, + new; ContactEditView form (callsign, time DatePicker in chosen zone, name, their grid, freq with live band/sideband, SNR, RST sent/rcvd, notes). LastHeardCard got optional onLog → LOG button; LiveRxView shows the form via sheet(item:). Backups LogView-20261125, CommsCards-20261125d, LiveRxView-20261125p.
+- D6b WRITTEN: LogExport.swift (ExportFormat ADIF/CSV, ExportRange day/week/month/year/all via Calendar, contactsIn, makeADIF with header ADIF_VER 3.1.6 + fields CALL QSO_DATE TIME_ON FREQ BAND MODE=DIGITALVOICE SUBMODE=FREEDV RST_SENT RST_RCVD GRIDSQUARE NAME COMMENT NOTES STATION_CALLSIGN MY_GRIDSQUARE, makeCSV, writeExportFile to temp dir, LogExportView with counts per range + ShareLink). LogView toolbar Export button (top left). Backup LogView-20261125b.
+- Remaining D: D7 callsign lookup + flags; D8 Hang Risk cleanup. Then E (Phase 2 TX).
 
 ## Rewrite 28: D5 + layout VERIFIED + COMMITTED; custom frequency entry WRITTEN (not yet built)
 - D5 verified. COMMS order changed per Sal: title → Frequency/Listening tiles → Start/Stop → waterfall → HOLD TO TALK → Last heard → status/Details/Audio. Title back to "SkipZone Comms" (tab label stays COMMS). Sal: "Nailed it." Commit confirmed ("D5 PTT button (disabled), COMMS layout order, SkipZone Comms title"). Backup LiveRxView-20261125o.

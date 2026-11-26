@@ -25,6 +25,7 @@ struct ContactDayGroup: Identifiable {
 struct LogView: View {
     @State private var contacts: [LogContact] = []
     @State private var target: ContactEditTarget? = nil
+    @State private var showExport = false   // ADDED 2026-11-25 (D6b)
     @AppStorage(kTimeShowUTC) private var timeShowUTC = false
 
     var body: some View {
@@ -61,8 +62,21 @@ struct LogView: View {
                     }
                 }
             }
+            // ADDED 2026-11-25 (D6b): ADIF/CSV export
+            .sheet(isPresented: $showExport) {
+                LogExportView()
+            }
             .navigationTitle("Log")
             .toolbar {
+                // ADDED 2026-11-25 (D6b)
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showExport = true
+                    } label: {
+                        Label("Export", systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(contacts.isEmpty)
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         target = ContactEditTarget(contact: makeContactDraft(callsign: "", snrDb: nil, time: nil),
