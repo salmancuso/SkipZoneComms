@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AVFoundation
+import UIKit   // ADDED 2026-11-27: keep the screen awake in Diagnostics (tests and TX)
 
 struct DecodeTestView: View {
     @State private var report: DecodeReport? = nil
@@ -20,6 +21,13 @@ struct DecodeTestView: View {
     @State private var txReport: TxTestReport? = nil
     @State private var isTxTesting = false
     @AppStorage("stationCallsign") private var myCallsign = ""
+    // ADDED 2026-11-27: Phase 2 TX-1 (play the RADE file into the radio)
+    // CHANGED 2026-11-27: shares Station > Transmit's TX audio level (was its own "txTestLevelDb")
+    @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0
+    @State private var txPlayer: TxFilePlayer? = nil
+    @State private var txPlayEnds = Date.distantPast
+    @State private var showTxChecklist = false
+    @State private var txPlayNote = ""
 
     var body: some View {
         ScrollView {   // ADDED 2026-11-24: two result cards need scrolling
@@ -88,6 +96,8 @@ struct DecodeTestView: View {
                 txResultsView(t)
             }
 
+            txPlayCard   // ADDED 2026-11-27: TX-1
+
             Text(status)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -96,6 +106,12 @@ struct DecodeTestView: View {
         }
         .padding()
         }   // ScrollView
+        // ADDED 2026-11-27: no auto-lock while in Diagnostics (a locked screen suspends the app and
+        // cuts off a transmission). Receive's own keep-awake on COMMS is unchanged.
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear {
+            if activeLiveRx == nil { UIApplication.shared.isIdleTimerDisabled = false }
+        }
     }
 
     // ADDED 2026-11-24: results card for the stream test
@@ -180,6 +196,116 @@ struct DecodeTestView: View {
         .font(.body.monospacedDigit())
         .padding()
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    // MARK: - TX-1 (ADDED 2026-11-27): play the TX-0 RADE file into the radio
+
+    private var txTestFileURL: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("tx_test_rade_8k.wav")
+    }
+
+    private var txPlayCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("TX-1: play RADE file to the radio").font(.headline)
+            Text("Sends the RADE file from the TX encoder test out over USB. DUMMY LOAD ONLY. Radio in USB (SSB) mode, SSB input = USB, VOX on.")
+                .font(.footnote).foregroundStyle(.secondary)
+            HStack {
+                Text("TX level")
+                Spacer()
+                // CHANGED 2026-11-27: above +6 dB the soft limiter holds the peak at full scale
+                Text(txLevelDb > 6 ? String(format: "%+.0f dB · full scale + limiting", txLevelDb)
+                                   : String(format: "%+.0f dB · peak %.0f dBFS", txLevelDb, -6 + txLevelDb))
+                    .monospacedDigit().foregroundStyle(.secondary)
+            }
+            Slider(value: $txLevelDb, in: -12...Double(txTestMaxLevelDb), step: 1)
+                .disabled(txPlayer != nil)
+            if txPlayer == nil {
+                // ADDED 2026-11-27 (TX-1 fix): steady 1 kHz tone through the same route, to prove keying
+                Button {
+                    startTone()
+                } label: {
+                    Label("Send 1 kHz test tone (10 s)", systemImage: "waveform.path")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(.red)
+                Button {
+                    showTxChecklist = true
+                } label: {
+                    Label("Transmit the RADE file", systemImage: "antenna.radiowaves.left.and.right")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .disabled(!FileManager.default.fileExists(atPath: txTestFileURL.path) || isTxTesting)
+                if !FileManager.default.fileExists(atPath: txTestFileURL.path) {
+                    Text("Run the TX encoder test first to make the file.")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+            } else {
+                Button {
+                    stopTxPlay(note: "Stopped by you.")
+                } label: {
+                    Label("STOP transmitting", systemImage: "stop.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
+                    Text(String(format: "On the air · %.0f s left", max(0, txPlayEnds.timeIntervalSince(ctx.date))))
+                        .bold().foregroundStyle(.red)
+                }
+            }
+            if !txPlayNote.isEmpty {
+                Text(txPlayNote).font(.footnote)
+            }
+        }
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        // Safety: never keep transmitting after leaving Diagnostics.
+        .onDisappear {
+            if txPlayer != nil { stopTxPlay(note: "Stopped (left Diagnostics).") }
+        }
+        .confirmationDialog("Ready to transmit?", isPresented: $showTxChecklist, titleVisibility: .visible) {
+            Button("Dummy load on. Transmit", role: .destructive) { startTxPlay() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Check: dummy load connected, radio in USB (SSB) mode, SSB input = USB, VOX on, low power (5 W or less), FreeDV Reporting off on the Mac.")
+        }
+    }
+
+    private func startTxPlay() {
+        txPlayNote = "Switching to the transmit route..."
+        Task {
+            let result = await startTxFilePlayback(url: txTestFileURL, levelDb: Float(txLevelDb))
+            txPlayNote = result.message
+            guard let tx = result.tx else { return }
+            txPlayer = tx
+            txPlayEnds = Date().addingTimeInterval(tx.seconds)
+            // Auto-stop when the file is done (+0.5 s so the tail fully plays).
+            try? await Task.sleep(for: .seconds(tx.seconds + 0.5))
+            if txPlayer != nil { stopTxPlay(note: "Done. Did FreeDV on the Mac sync and show W6SAL?") }
+        }
+    }
+
+    private func stopTxPlay(note: String) {
+        if let tx = txPlayer { stopTxFilePlayback(tx) }
+        txPlayer = nil
+        txPlayNote = note
+    }
+
+    // ADDED 2026-11-27 (TX-1 fix): 10 s test tone (dummy load!)
+    private func startTone() {
+        txPlayNote = "Switching to the transmit route..."
+        Task {
+            let result = await startTxTestTone(seconds: 10)
+            txPlayNote = result.message
+            guard let tx = result.tx else { return }
+            txPlayer = tx
+            txPlayEnds = Date().addingTimeInterval(tx.seconds)
+            try? await Task.sleep(for: .seconds(tx.seconds))
+            if txPlayer != nil { stopTxPlay(note: "Tone done. Did the QMX key solidly for the full 10 s?") }
+        }
     }
 
     // ADDED 2026-11-27: runs the TX-0 loopback on a background thread

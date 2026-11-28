@@ -52,6 +52,7 @@ struct StationView: View {
     @AppStorage(kTimeShowUTC) private var timeShowUTC = false
     @AppStorage(kUnitsMetric) private var unitsMetric = false
     @AppStorage(kSetupComplete) private var setupComplete = false   // ADDED 2026-11-25 (setup)
+    @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0       // ADDED 2026-11-27: TX audio level (dB)
     // ADDED 2026-11-25 (D7b): callsign lookup settings (password lives in the Keychain, not here)
     @AppStorage(kCallsignLookupOn) private var lookupOn = true
     @AppStorage(kHamQTHUsername) private var hamqthUser = ""
@@ -112,6 +113,17 @@ struct StationView: View {
                 // ADDED 2026-11-25 (D5): transmit settings placeholder (Phase 2 fills this in)
                 Section("Transmit") {
                     LabeledContent("PTT method", value: "Radio VOX")
+                    // ADDED 2026-11-27 (Sal): TX audio level, like SkipJS8's TX level setting
+                    HStack {
+                        Text("TX audio level")
+                        Spacer()
+                        Text(txLevelDb > 6 ? String(format: "%+.0f dB (full + limiting)", txLevelDb)
+                                           : String(format: "%+.0f dB (peak %.0f dBFS)", txLevelDb, -6 + txLevelDb))
+                            .monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    Slider(value: $txLevelDb, in: Double(txMinLevelDb)...Double(txTestMaxLevelDb), step: 1)
+                    Text("QMX: start at +6 dB (it expects full-scale USB audio). FT-891 + Digirig: start at 0 dB and keep the ALC barely moving. Set it on a dummy load first.")
+                        .font(.caption).foregroundStyle(.secondary)
                     Text("Transmit is coming in a future update. VOX on the radio is the first PTT option; CAT control may follow.")
                         .font(.caption).foregroundStyle(.secondary)
                 }

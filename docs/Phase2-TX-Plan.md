@@ -31,6 +31,14 @@ Phase 2 is done when:
 | EOO callsign encoder: `rade_text_generate_tx_string` in freedv-backend rade_text (BSD, already compiled into librade.a for RX) | freedv-backend src/pipeline/rade_text.h |
 | Reporter: `reporterSetTransmitting` already exists in Reporter.swift (sends tx_report {mode, transmitting}) | Reporter.swift |
 
+## 2b. Proven on the bench 2026-11-27
+
+- TX-0: iPhone RADE encoder + EOO callsign decoded by our receiver AND by FreeDV 2.4.1 (W6SAL).
+- TX-1: iPhone → Digirig → FT-891 (USB mode, dummy load): FreeDV on the Mac (via QMX) decoded the whole file, SNR 22 dB.
+- TX-1: iPhone → QMX (SSB, USB mode) keys and transmits at TX level 0 dB once **QMX Menu > SSB > Input = USB** (NOT "Auto"; Auto never keyed, even from FreeDV on the Mac).
+- Lesson: check the radio's TX audio source setting first on every new radio.
+- Open: the FT-891 transmitted with its VOX OFF, so something else (likely the Digirig PTT line) keyed it. Check it doesn't sit in TX while the app is idle.
+
 ## 3. Hypotheses to test (NOT proven yet)
 
 1. The `.multiRoute` TX route still works with the QMX in **SSB** mode with Input = USB (only Digi mode was tested).
