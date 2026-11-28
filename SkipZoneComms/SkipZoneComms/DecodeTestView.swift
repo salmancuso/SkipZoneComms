@@ -20,6 +20,8 @@ struct DecodeTestView: View {
     // ADDED 2026-11-27: Phase 2 TX-0 encoder loopback test
     @State private var txReport: TxTestReport? = nil
     @State private var isTxTesting = false
+    @State private var txStreamReport: TxTestReport? = nil   // ADDED 2026-11-27 (TX-2a)
+    @State private var isTxStreaming = false                 // ADDED 2026-11-27 (TX-2a)
     @AppStorage("stationCallsign") private var myCallsign = ""
     // ADDED 2026-11-27: Phase 2 TX-1 (play the RADE file into the radio)
     // CHANGED 2026-11-27: shares Station > Transmit's TX audio level (was its own "txTestLevelDb")
@@ -96,6 +98,26 @@ struct DecodeTestView: View {
                 txResultsView(t)
             }
 
+            // ADDED 2026-11-27: Phase 2 TX-2a (streaming encoder, odd-sized chunks like the mic)
+            Button {
+                startTxStreamTest()
+            } label: {
+                Label(isTxStreaming ? "Streaming..." : "TX streaming encoder test",
+                      systemImage: "waveform.badge.mic")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.indigo)
+            .disabled(isDecoding || isStreaming || isTxTesting || isTxStreaming)
+
+            if isTxStreaming {
+                ProgressView()
+            }
+
+            if let t = txStreamReport {
+                txResultsView(t, title: "TX streaming encoder test")
+            }
+
             txPlayCard   // ADDED 2026-11-27: TX-1
 
             Text(status)
@@ -155,9 +177,10 @@ struct DecodeTestView: View {
 
     // ADDED 2026-11-27: TX-0 results card
     @ViewBuilder
-    private func txResultsView(_ t: TxTestReport) -> some View {
+    // CHANGED 2026-11-27 (TX-2a): optional title so the streaming test can reuse this card
+    private func txResultsView(_ t: TxTestReport, title: String = "TX encoder test") -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("TX encoder test").font(.headline)
+            Text(title).font(.headline)
             if t.ok {
                 Text("Speech in: \(fmt(t.speechInSeconds)) s")
                 Text("Encode took: \(fmt(t.encodeWallSeconds)) s (\(fmt(t.encodeSpeed))x real time)")
@@ -305,6 +328,23 @@ struct DecodeTestView: View {
             txPlayEnds = Date().addingTimeInterval(tx.seconds)
             try? await Task.sleep(for: .seconds(tx.seconds))
             if txPlayer != nil { stopTxPlay(note: "Tone done. Did the QMX key solidly for the full 10 s?") }
+        }
+    }
+
+    // ADDED 2026-11-27 (TX-2a): runs the streaming encoder test on a background thread
+    private func startTxStreamTest() {
+        isTxStreaming = true
+        txStreamReport = nil
+        status = "Streaming speech through the live transmitter in mic-sized chunks..."
+        let call = myCallsign.uppercased().trimmingCharacters(in: .whitespaces)
+        Task {
+            let t = await Task.detached(priority: .userInitiated) {
+                runTxStreamTest(callsign: call)
+            }.value
+            txStreamReport = t
+            isTxStreaming = false
+            status = t.ok ? "Streaming encoder test done. It should match the TX encoder test."
+                          : "Streaming encoder test failed; see the red line."
         }
     }
 

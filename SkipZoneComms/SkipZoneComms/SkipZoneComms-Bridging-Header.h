@@ -14,3 +14,4 @@
 #include "szc_rade_rx_stream.h"   // ADDED 2026-11-24: streaming receiver (Phase 1)
 #include "szc_callsign.h"         // ADDED 2026-11-25: End of Over callsign decode (feature C2)
 #include "szc_rade_encode_file.h" // ADDED 2026-11-27: speech WAV → RADE WAV encoder (Phase 2, TX-0)
+#include "szc_rade_tx_stream.h"   // ADDED 2026-11-27: streaming RADE transmitter (Phase 2, TX-2a)
