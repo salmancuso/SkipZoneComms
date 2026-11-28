@@ -16,6 +16,10 @@ struct DecodeTestView: View {
     // ADDED 2026-11-24: Phase 1 step 2 stream test
     @State private var streamReport: StreamReport? = nil
     @State private var isStreaming = false
+    // ADDED 2026-11-27: Phase 2 TX-0 encoder loopback test
+    @State private var txReport: TxTestReport? = nil
+    @State private var isTxTesting = false
+    @AppStorage("stationCallsign") private var myCallsign = ""
 
     var body: some View {
         ScrollView {   // ADDED 2026-11-24: two result cards need scrolling
@@ -62,6 +66,26 @@ struct DecodeTestView: View {
 
             if let s = streamReport {
                 streamResultsView(s)
+            }
+
+            // ADDED 2026-11-27: Phase 2 TX-0 (encode on the iPhone, then decode our own signal)
+            Button {
+                startTxTest()
+            } label: {
+                Label(isTxTesting ? "Encoding..." : "TX encoder test (loopback)",
+                      systemImage: "mic.badge.plus")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.purple)
+            .disabled(isDecoding || isStreaming || isTxTesting)
+
+            if isTxTesting {
+                ProgressView()
+            }
+
+            if let t = txReport {
+                txResultsView(t)
             }
 
             Text(status)
@@ -111,6 +135,68 @@ struct DecodeTestView: View {
         .font(.body.monospacedDigit())
         .padding()
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    // ADDED 2026-11-27: TX-0 results card
+    @ViewBuilder
+    private func txResultsView(_ t: TxTestReport) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("TX encoder test").font(.headline)
+            if t.ok {
+                Text("Speech in: \(fmt(t.speechInSeconds)) s")
+                Text("Encode took: \(fmt(t.encodeWallSeconds)) s (\(fmt(t.encodeSpeed))x real time)")
+                    .bold()
+                    .foregroundStyle(t.encodeSpeed > 1 ? .green : .red)
+                Text("RADE out: \(fmt(t.modemSeconds)) s, \(t.modemFrames) modem frames + End of Over")
+                Text("Callsign sent: \(t.callsignSent ? myCallsign.uppercased() : "none")")
+                Divider()
+                Text("Read back by our receiver:").font(.subheadline).bold()
+                Text("Sync: \(fmt(t.loopback.syncPercent))% · SNR \(fmt(Double(t.loopback.meanSnrDb))) dB")
+                Text("End of Over frames: \(t.loopback.eooCount)")
+                Text("Callsign decoded: \(t.loopback.callsigns.isEmpty ? "none" : t.loopback.callsigns.joined(separator: ", "))")
+                    .bold()
+                    .foregroundStyle(t.loopback.callsigns.contains(myCallsign.uppercased()) ? .green : .orange)
+                Text("Speech back: \(fmt(t.loopback.outputSeconds)) s")
+
+                Button {
+                    playSpeech(path: t.loopback.outputPath)
+                } label: {
+                    Label("Play speech read back from our RADE", systemImage: "play.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .padding(.top, 6)
+
+                ShareLink(item: URL(fileURLWithPath: t.modemPath)) {
+                    Label("Share the RADE file (decode it in FreeDV on the Mac)", systemImage: "square.and.arrow.up")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+            } else {
+                Text("TX test failed: \(t.error)")
+                    .foregroundStyle(.red)
+            }
+        }
+        .font(.body.monospacedDigit())
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    // ADDED 2026-11-27: runs the TX-0 loopback on a background thread
+    private func startTxTest() {
+        isTxTesting = true
+        txReport = nil
+        status = "Encoding speech to RADE on the iPhone, then reading it back..."
+        let call = myCallsign.uppercased().trimmingCharacters(in: .whitespaces)
+        Task {
+            let t = await Task.detached(priority: .userInitiated) {
+                runTxLoopbackTest(callsign: call)
+            }.value
+            txReport = t
+            isTxTesting = false
+            status = t.ok ? "TX encoder test done. Play the read-back speech, or share the RADE file to FreeDV."
+                          : "TX encoder test failed; see the red line."
+        }
     }
 
     // ADDED 2026-11-24: runs the stream test on a background thread

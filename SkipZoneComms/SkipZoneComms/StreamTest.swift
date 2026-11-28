@@ -37,12 +37,15 @@ nonisolated struct StreamReport: Sendable {
 }
 
 // Blocking: call from a background task, never the main thread.
-nonisolated func streamBundledTestWav(chunk: Int = 160) -> StreamReport {
+// CHANGED 2026-11-27 (TX-0): optional `fileURL` and `outName` so the TX loopback test can stream
+// its own encoded file. Defaults keep the original behavior (bundled offair_8k.wav).
+nonisolated func streamBundledTestWav(chunk: Int = 160, fileURL: URL? = nil,
+                                      outName: String = "streamed_offair_16k.wav") -> StreamReport {
     var report = StreamReport()
     report.chunkSamples = chunk
 
     // 1. Read the clip as floats, exactly how AVAudioEngine will hand us radio audio.
-    guard let url = Bundle.main.url(forResource: "offair_8k", withExtension: "wav") else {
+    guard let url = fileURL ?? Bundle.main.url(forResource: "offair_8k", withExtension: "wav") else {
         report.error = "offair_8k.wav is missing from the app bundle"
         return report
     }
@@ -124,7 +127,7 @@ nonisolated func streamBundledTestWav(chunk: Int = 160) -> StreamReport {
 
     // 5. Save the speech so it can be played and compared.
     let outURL = FileManager.default.temporaryDirectory
-        .appendingPathComponent("streamed_offair_16k.wav")
+        .appendingPathComponent(outName)   // CHANGED 2026-11-27 (TX-0): was "streamed_offair_16k.wav"
     let writeResult: Int32 = speech.withUnsafeBufferPointer { ptr in
         szc_write_speech_wav(outURL.path, ptr.baseAddress, Int32(ptr.count), 16000)
     }

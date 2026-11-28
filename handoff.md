@@ -1,8 +1,14 @@
 # SkipZone Comms handoff.md
 Session: 2 (ended 2026-11-25, ~22:00 local; "wrap up")
-Date: 2026-11-25 (rewrite 32, full consolidation; previous version saved as backup/handoff-20261125-rewrite31-final.md)
+Date: 2026-11-27 (rewrite 33; rewrite 32 was the full consolidation, previous long version saved as backup/handoff-20261125-rewrite31-final.md)
 Phase: 1 (Receive) COMPLETE incl. UI pass D. Next: E = Phase 2 (Transmit) planning.
-Prompts since last update: 1
+Prompts since last update: 3
+- 2026-11-27 (rewrite 33 note): Sal approved the plan answers: TX timeout default 2 min; built-in iPhone mic first; start with TX-0. Handoff committed ("handoff: session 2 wrap-up (rewrite 32)" requested).
+- 2026-11-27 TX-0 WRITTEN (not yet built): Spikes/ios-build/helpers/szc_rade_encode_file.c/.h (adapted from rade_c rade_tx_wav.c, BSD notice kept; lpcnet_encoder_create + lpcnet_compute_single_frame_features → rade_tx; callsign into EOO via rade_text_generate_tx_string(rt, call, len, syms, rade_n_eoo_bits) + rade_tx_set_eoo_bits, like freedv-backend; real part × 16384 → 8 kHz WAV). Bridging header + szc_rade_encode_file.h. New TxTest.swift: runTxLoopbackTest(callsign:) = decode offair clip → encode with callsign → stream-decode our own file. StreamTest: optional fileURL/outName params (defaults unchanged). DecodeTestView: purple "TX encoder test (loopback)" button + card (speed, frames, callsign sent/decoded, play read-back speech, ShareLink of tx_test_rade_8k.wav for FreeDV on the Mac). Backups: StreamTest-20261127, DecodeTestView-20261127, SkipZoneComms-Bridging-Header-20261127.
+- TX-0 RESULT 2026-11-27 17:05 (VERIFIED on iPhone): encode 55.0 s speech in 0.3 s (202x real time), 459 modem frames + EOO; our receiver read it back at 97.6% sync, SNR 35.0 dB, EOO 1, callsign decoded W6SAL, 54.7 s speech. First run had EOO 0 / no callsign: the file ended right at the EOO and the receiver's last partial block was never processed → FIX: 1 s of silence after the EOO (szc_rade_encode_file.c, backup Spikes/backup/szc_rade_encode_file-20261127.c). Lesson for live TX added to docs/Phase2-TX-Plan.md: stay keyed ~0.5-1 s after the EOO. Sync % dipped 99.3 → 97.6 only because the silent tail counts as unsynced.
+- TX-0 remaining: independent check, decode tx_test_rade_8k.wav in FreeDV 2.4.1 on the Mac (Share button). Then commit, then TX-1.
+- (Earlier) Needs build-ios.sh re-run (new C helper goes into librade.a). Linker risk: lpcnet_encoder_create / opus_select_arch must be in libopus.a (Opus built with --enable-dred, which should include dnn/lpcnet_enc.c).
+- 2026-11-27: Phase 2 plan DRAFTED at docs/Phase2-TX-Plan.md (steps TX-0 offline encode → TX-1 play RADE file into QMX on dummy load → TX-2 live mic + EOO callsign → TX-3 Reporter/timeout/reminder/level → TX-4 on air). Awaiting Sal's review + answers (timeout default 2 min? built-in mic first? start TX-0?).
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.
