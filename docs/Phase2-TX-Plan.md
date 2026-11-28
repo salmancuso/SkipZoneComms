@@ -37,7 +37,9 @@ Phase 2 is done when:
 - TX-1: iPhone → Digirig → FT-891 (USB mode, dummy load): FreeDV on the Mac (via QMX) decoded the whole file, SNR 22 dB.
 - TX-1: iPhone → QMX (SSB, USB mode) keys and transmits at TX level 0 dB once **QMX Menu > SSB > Input = USB** (NOT "Auto"; Auto never keyed, even from FreeDV on the Mac).
 - Lesson: check the radio's TX audio source setting first on every new radio.
-- Open: the FT-891 transmitted with its VOX OFF, so something else (likely the Digirig PTT line) keyed it. Check it doesn't sit in TX while the app is idle.
+- Open: the FT-891 transmitted with its VOX OFF, so something else (likely the Digirig PTT line) keyed it. Checked 2026-11-27: it is NOT in TX while the app is idle; it keys only when audio is sent.
+- TX-2a (streaming encoder) and TX-2b (live PTT voice) WORK: Sal's voice decoded by FreeDV via QMX → FT-891.
+- Open (2026-11-27): releasing PTT clips the tail on the receive side, and the EOO callsign doesn't arrive over the air (it does in loopback and file playback). Likely one root cause (EOO not detected → receiver drops buffered speech). Next: FreeDV Record diagnostic, then fix the end-of-over (flush mic + converter, .dataPlayedBack, longer tail).
 
 ## 3. Hypotheses to test (NOT proven yet)
 
