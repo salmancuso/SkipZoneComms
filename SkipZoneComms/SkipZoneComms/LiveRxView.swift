@@ -33,6 +33,16 @@ struct LiveRxView: View {
     @AppStorage("stationCallsign") private var myCallsign = ""  // ADDED 2026-11-25 (D5): ID line on the PTT button
     @State private var logTarget: ContactEditTarget? = nil      // ADDED 2026-11-25 (D6a): log sheet
     @State private var infoTarget: CallsignInfoTarget? = nil    // ADDED 2026-11-25 (D7b): callsign sheet
+    // ADDED 2026-11-27 (TX-2b): live transmit
+    @State private var txLive: LiveTx? = nil
+    @State private var pttState: PTTState = .idle
+    @State private var pttHeld = false
+    @State private var txStartTime = Date.distantPast
+    @State private var resumeRxAfterTx = false
+    @State private var showTxReminder = false
+    @State private var txReminderShown = false                  // once per app session
+    @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0
+    @AppStorage(kLicenseMode) private var licenseMode = ""
     @AppStorage("commsDetailsOpen") private var detailsOpen = false   // ADDED 2026-11-25 (D4d)
     @AppStorage("commsAudioOpen") private var audioOpen = false       // ADDED 2026-11-25 (D4d)
 
@@ -93,7 +103,11 @@ struct LiveRxView: View {
                 LiveWaterfallView()   // CHANGED 2026-11-25 (D1): smooth redraw, ~20 checks a second
 
                 // ADDED 2026-11-25 (D5): PTT button, disabled until transmit (Phase 2)
-                PTTButton(callsign: myCallsign, enabled: false)
+                // PTTButton(callsign: myCallsign, enabled: false)   // D5 placeholder
+                // CHANGED 2026-11-27 (TX-2b): live PTT
+                PTTButton(callsign: myCallsign, enabled: pttEnabled, state: pttState,
+                          disabledReason: pttDisabledReason,
+                          onPress: { down in down ? pttDown() : pttUp() })
 
                 // MOVED here 2026-11-25 (Sal): order is now tiles → Start/Stop → waterfall → PTT → Last heard
                 LastHeardCard(callsign: status.lastCallsign, snrDb: status.lastCallsignSnrDb,
@@ -144,6 +158,17 @@ struct LiveRxView: View {
         //   UIApplication.shared.isIdleTimerDisabled = false
         // Safety mute + Reporter reports now run in LiveRxBackground.swift on every tab.
         // ADDED 2026-11-25 (D6a): "Log contact" form from the Last heard card's LOG button
+        // ADDED 2026-11-27 (TX-2b): first PTT press each session
+        .alert("Quiet the iPhone first", isPresented: $showTxReminder) {
+            Button("Done, let me transmit") { txReminderShown = true }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Silent mode on, Do Not Disturb on, keyboard clicks off. Anything the iPhone plays can go out over the air. Then press and hold again.")
+        }
+        // ADDED 2026-11-27 (TX-2b): never keep transmitting after leaving COMMS
+        .onDisappear {
+            if pttState == .transmitting { pttUp(reason: "Stopped (left COMMS). Over sent.") }
+        }
         .sheet(item: $logTarget) { t in
             ContactEditView(contact: t.contact, isNew: t.isNew, onSaved: {})
         }
@@ -478,7 +503,78 @@ struct LiveRxView: View {
         }
     }
 
+    // MARK: - TX-2b live PTT (ADDED 2026-11-27)
+
+    private var pttEnabled: Bool {
+        looksLikeCallsign(myCallsign) && !licenseMode.isEmpty && !isStarting
+    }
+
+    private var pttDisabledReason: String {
+        if !looksLikeCallsign(myCallsign) { return "Set your callsign in Station to transmit" }
+        if licenseMode.isEmpty { return "Finish setup (Station > Run setup again) to transmit" }
+        return "Starting receive..."
+    }
+
+    private func pttDown() {
+        pttHeld = true
+        guard pttState == .idle else { return }
+        guard txReminderShown else {
+            pttHeld = false
+            showTxReminder = true
+            return
+        }
+        pttState = .starting
+        resumeRxAfterTx = (live != nil)
+        if let l = live {                       // one RADE context: close the receiver first
+            stopLiveRx(l)
+            live = nil
+            activeLiveRx = nil
+        }
+        let call = myCallsign.uppercased().trimmingCharacters(in: .whitespaces)
+        Task {
+            let r = await startLiveTx(callsign: call, levelDb: Float(txLevelDb))
+            message = r.message
+            guard let t = r.tx else {
+                pttState = .idle
+                await resumeReceiveAfterTx()
+                return
+            }
+            txLive = t
+            txStartTime = Date()
+            pttState = .transmitting
+            reporterSetTransmitting(true)       // "Transmitting" on qso.freedv.org
+            if !pttHeld { pttUp() }             // released while it was keying up
+        }
+    }
+
+    private func pttUp(reason: String = "") {
+        pttHeld = false
+        guard pttState == .transmitting, let t = txLive else { return }
+        pttState = .ending
+        txLive = nil
+        Task {
+            await endLiveTx(t)                  // End of Over with callsign + 1 s tail, played out
+            reporterSetTransmitting(false)
+            message = reason.isEmpty ? "Over sent with \(myCallsign.uppercased()). Back to receive." : reason
+            pttState = .idle
+            await resumeReceiveAfterTx()
+        }
+    }
+
+    private func resumeReceiveAfterTx() async {
+        await onAudioSessionQueue { prepareSessionForPickerBlocking() }   // back to the RX-friendly session
+        UIApplication.shared.isIdleTimerDisabled = false
+        if resumeRxAfterTx {
+            resumeRxAfterTx = false
+            toggleLive()                        // receive was on before PTT: turn it back on
+        }
+    }
+
     private func refresh() {
+        // ADDED 2026-11-27 (TX-2b): 2-minute transmit timeout
+        if pttState == .transmitting && Date().timeIntervalSince(txStartTime) > txTimeoutSeconds {
+            pttUp(reason: "Transmit timed out after 2 minutes. Over sent.")
+        }
         status = readLiveStatus()
         // waterfallImage = makeWaterfallImage(readWaterfallRows())   // ADDED 2026-11-25 (feature B); D1: LiveWaterfallView draws itself now
         // ADDED 2026-11-25 (feature C1): like FreeDV, a receive report every 10 s while in sync

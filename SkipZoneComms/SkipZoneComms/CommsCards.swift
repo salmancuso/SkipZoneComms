@@ -295,10 +295,12 @@ struct HeadphonesTile: View {
                         .minimumScaleFactor(0.7)
                 }
                 .font(.headline)
-                Text(ok ? "Connected" : "Muted: output is the radio. Tap to pick headphones.")
+                // CHANGED 2026-11-27 (Sal): one word so the layout doesn't jump when muted
+                // (was "Muted: output is the radio. Tap to pick headphones.", lineLimit 3)
+                Text(ok ? "Connected" : "Muted")
                     .font(.footnote)
                     .foregroundStyle(ok ? Color.green : Color.orange)
-                    .lineLimit(3)
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding()
@@ -314,35 +316,75 @@ struct HeadphonesTile: View {
 
 // MARK: - PTT button (ADDED 2026-11-25, D5)
 
+/// ADDED 2026-11-27 (TX-2b)
+enum PTTState { case idle, starting, transmitting, ending }
+
 /// Big "HOLD TO TALK" button. Shown now so the COMMS layout is final; disabled until
 /// transmit is built (Phase 2). When enabled later, press/release will key and unkey.
 struct PTTButton: View {
     let callsign: String
     let enabled: Bool
+    // ADDED 2026-11-27 (TX-2b): live state + press/release callback
+    var state: PTTState = .idle
+    var disabledReason: String = "Transmit is coming in a future update"
+    var onPress: ((Bool) -> Void)? = nil      // true = pressed, false = released
+    @State private var pressed = false
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: "mic.fill")
+            Image(systemName: state == .transmitting ? "dot.radiowaves.left.and.right" : "mic.fill")
                 .font(.system(size: 30))
-            Text("HOLD TO TALK")
+            Text(title)
                 .font(.title2.weight(.heavy))
                 .tracking(4)
-            Text(enabled ? "PTT: radio VOX · ID \(idCall) at end of over"
-                         : "Transmit is coming in a future update")
+            Text(subtitle)
                 .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(state == .transmitting ? Color.white.opacity(0.85) : Color.secondary)
         }
-        .foregroundStyle(enabled ? Color.orange : Color.orange.opacity(0.45))
+        .foregroundStyle(state == .transmitting ? Color.white : (enabled ? Color.orange : Color.orange.opacity(0.45)))
         .frame(maxWidth: .infinity)
         .padding(.vertical, 22)
         .background(
             RoundedRectangle(cornerRadius: 14)
-                .stroke(enabled ? Color.orange : Color.orange.opacity(0.35), lineWidth: 3)
+                .fill(state == .transmitting ? Color.red : Color.clear)
+        )
+        .background(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(state == .transmitting ? Color.red : (enabled ? Color.orange : Color.orange.opacity(0.35)), lineWidth: 3)
         )
         .contentShape(Rectangle())
+        // ADDED 2026-11-27 (TX-2b): press-and-hold. A zero-distance drag gives us both "down" and "up".
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    if !pressed { pressed = true; onPress?(true) }
+                }
+                .onEnded { _ in
+                    pressed = false
+                    onPress?(false)
+                }
+        )
         .accessibilityLabel("Hold to talk")
-        .accessibilityHint(enabled ? "Press and hold to transmit" : "Transmit isn't available yet")
-        .allowsHitTesting(enabled)
+        .accessibilityHint(enabled ? "Press and hold to transmit" : disabledReason)
+        .allowsHitTesting(enabled || state != .idle)
+    }
+
+    private var title: String {
+        switch state {
+        case .idle: return "HOLD TO TALK"
+        case .starting: return "KEYING..."
+        case .transmitting: return "TRANSMITTING"
+        case .ending: return "SENDING ID..."
+        }
+    }
+
+    private var subtitle: String {
+        if !enabled && state == .idle { return disabledReason }
+        switch state {
+        case .transmitting: return "Release to send \(idCall)"
+        case .ending: return "End of over + tail, then back to receive"
+        default: return "PTT: radio VOX · ID \(idCall) at end of over"
+        }
     }
 
     private var idCall: String { callsign.isEmpty ? "your callsign" : callsign.uppercased() }

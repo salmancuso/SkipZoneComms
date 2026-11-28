@@ -1,0 +1,483 @@
+//
+//  CommsCards.swift
+//  SkipZone Comms: top of the COMMS screen (feature D4b, Direction A v2 mockup).
+//   - LastHeardCard: big callsign + grid · SNR · time · distance
+//   - FrequencyTile: your dial frequency, sideband and band; tap for the quick reference
+//   - FrequencySheet: FreeDV HF calling frequencies + VHF/UHF calling frequencies
+//  Created 2026-11-25 by Claude for Sal Mancuso (W6SAL).
+//
+//  Sources for the lists:
+//   - HF: FreeDV Reporter "Calling Frequencies" list (Sal's screenshot, 2026-11-24).
+//   - VHF/UHF: ARRL calling frequencies (6 m 50.125/52.525, 2 m 144.200/146.520,
+//     1.25 m 222.100/223.500, 70 cm 432.100/446.000), checked 2026-11-25.
+//  Structs and free functions only.
+//
+
+import SwiftUI
+import Foundation
+import CoreLocation
+import AVFAudio   // ADDED 2026-11-25 (D4c): read the current output device for the headphones tile
+import AVKit      // ADDED 2026-11-25 (D4c): RoutePickerButton wraps AVRoutePickerView
+
+// MARK: - Data
+
+struct QuickFrequency: Identifiable {
+    var id: String { band + mhz }
+    let band: String
+    let mhz: String          // as typed on the Station tab, e.g. "14.236"
+    let mode: String         // USB / LSB / FM
+    let note: String
+    let selectable: Bool     // FM calling channels are reference only (RADE needs SSB)
+}
+
+let freedvCallingHF: [QuickFrequency] = [
+    QuickFrequency(band: "20 m", mhz: "14.236", mode: "USB", note: "Most used", selectable: true),
+    QuickFrequency(band: "20 m", mhz: "14.240", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "40 m", mhz: "7.177", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "40 m", mhz: "7.197", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "40 m", mhz: "7.1815", mode: "LSB", note: "US net", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.625", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.643", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.693", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.697", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "80 m", mhz: "3.803", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "160 m", mhz: "1.870", mode: "LSB", note: "", selectable: true),
+    QuickFrequency(band: "60 m", mhz: "5.4035", mode: "USB", note: "Channel", selectable: true),
+    QuickFrequency(band: "60 m", mhz: "5.3685", mode: "USB", note: "Channel", selectable: true),
+    QuickFrequency(band: "17 m", mhz: "18.118", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "15 m", mhz: "21.313", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "12 m", mhz: "24.933", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "10 m", mhz: "28.330", mode: "USB", note: "", selectable: true),
+    QuickFrequency(band: "10 m", mhz: "28.720", mode: "USB", note: "", selectable: true),
+]
+
+let vhfUhfCalling: [QuickFrequency] = [
+    QuickFrequency(band: "6 m", mhz: "50.125", mode: "USB", note: "SSB calling", selectable: true),
+    QuickFrequency(band: "6 m", mhz: "52.525", mode: "FM", note: "FM calling", selectable: false),
+    QuickFrequency(band: "2 m", mhz: "144.200", mode: "USB", note: "SSB calling", selectable: true),
+    QuickFrequency(band: "2 m", mhz: "146.520", mode: "FM", note: "FM calling", selectable: false),
+    QuickFrequency(band: "1.25 m", mhz: "222.100", mode: "USB", note: "SSB calling", selectable: true),
+    QuickFrequency(band: "1.25 m", mhz: "223.500", mode: "FM", note: "FM calling", selectable: false),
+    QuickFrequency(band: "70 cm", mhz: "432.100", mode: "USB", note: "SSB calling", selectable: true),
+    QuickFrequency(band: "70 cm", mhz: "446.000", mode: "FM", note: "FM calling", selectable: false),
+]
+
+// MARK: - Helpers
+
+/// "14.236" → 14_236_000. nil if it isn't a number.
+func mhzTextToHz(_ text: String) -> UInt64? {
+    guard let mhz = Double(text.trimmingCharacters(in: .whitespaces)), mhz > 0 else { return nil }
+    return UInt64((mhz * 1_000_000).rounded())
+}
+
+/// FreeDV follows the SSB habit: LSB below 10 MHz, USB above. 60 m is USB by rule.
+func sidebandFor(hz: UInt64) -> String {
+    if hz >= 5_330_000 && hz <= 5_410_000 { return "USB" }
+    return hz < 10_000_000 ? "LSB" : "USB"
+}
+
+/// HF bands from the map's list, plus the VHF/UHF bands the sheet offers.
+func quickBandName(hz: UInt64) -> String? {
+    if let hf = bandName(for: hz) { return hf }
+    switch hz {
+    case 50_000_000...54_000_000: return "6 m"
+    case 144_000_000...148_000_000: return "2 m"
+    case 222_000_000...225_000_000: return "1.25 m"
+    case 420_000_000...450_000_000: return "70 cm"
+    default: return nil
+    }
+}
+
+/// Grid for a callsign: a live FreeDV Reporter station first, then the callsign → grid memory.
+func gridForCallsign(_ callsign: String) -> String? {
+    let cs = callsign.uppercased()
+    if let s = readReporterStations().first(where: { $0.callsign.uppercased() == cs && !$0.grid.isEmpty }) {
+        return s.grid
+    }
+    return rememberedGrid(callsign: cs)
+}
+
+/// Great-circle distance between two grid squares (their centers), in meters.
+func distanceMeters(fromGrid a: String, toGrid b: String) -> Double? {
+    guard let p = gridCenter(a), let q = gridCenter(b) else { return nil }
+    return CLLocation(latitude: p.latitude, longitude: p.longitude)
+        .distance(from: CLLocation(latitude: q.latitude, longitude: q.longitude))
+}
+
+// MARK: - Last heard card
+
+struct LastHeardCard: View {
+    let callsign: String
+    let snrDb: Float
+    let time: Date?
+    let myGrid: String
+    let timeShowUTC: Bool
+    let unitsMetric: Bool
+    var onLog: (() -> Void)? = nil      // ADDED 2026-11-25 (D6a): LOG button
+    var onTap: (() -> Void)? = nil      // ADDED 2026-11-25 (D7b): tap the callsign for details
+
+    var body: some View {
+        // CHANGED 2026-11-25 (D6a): wrapped in an HStack to add the LOG button on the right
+        HStack(alignment: .center, spacing: 12) {
+            // CHANGED 2026-11-25 (D7b): the callsign side is tappable (opens the callsign sheet)
+            if !callsign.isEmpty, let onTap {
+                Button { onTap() } label: { lastHeardText.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows details about this callsign")
+            } else {
+                lastHeardText
+            }
+            if !callsign.isEmpty, let onLog {
+                Button {
+                    onLog()
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "plus.rectangle.on.rectangle")
+                            .font(.title3)
+                        Text("LOG").font(.caption.weight(.bold)).tracking(1)
+                    }
+                    .foregroundStyle(.orange)
+                    .frame(width: 64, height: 64)
+                    .background(RoundedRectangle(cornerRadius: 10).stroke(Color.orange.opacity(0.6), lineWidth: 1.5))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Log this contact")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var lastHeardText: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("LAST HEARD")
+                .font(.caption.weight(.semibold))
+                .tracking(1.5)
+                .foregroundStyle(.secondary)
+            if callsign.isEmpty {
+                Text("Nothing decoded yet")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text("Callsigns show up here at the end of each over.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(callsign)
+                    .font(.system(size: 34, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.orange)
+                // ADDED 2026-11-25 (D7a): flag + country code + DXCC entity name (offline, cty.dat)
+                if let country = callsignCountry(callsign) {
+                    HStack(spacing: 6) {
+                        Text("\(country.flag) \(country.code)")
+                            .font(.caption.monospaced().weight(.bold))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.4)))
+                        // CHANGED 2026-11-25 (D7b): "Peter · Melbourne" when the online lookup knows them
+                        Text(placeText(countryName: country.name))
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+                Text(detailLine)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // (padding + background moved to body in D6a)
+    }
+
+    /// ADDED 2026-11-25 (D7b): "Peter · Melbourne", "Peter · Australia", or just "Australia".
+    private func placeText(countryName: String) -> String {
+        guard let info = cachedCallsignInfo(callsign) else { return countryName }
+        let place = info.location.isEmpty ? countryName : info.location
+        return info.name.isEmpty ? place : "\(info.name) · \(place)"
+    }
+
+    /// "QF22 · +12 dB · 2:05 PM · 7,850 mi" (parts are skipped when unknown).
+    private var detailLine: String {
+        var parts: [String] = []
+        let grid = gridForCallsign(callsign)
+        if let grid { parts.append(grid) }
+        parts.append(String(format: "%+.0f dB", Double(snrDb)))
+        if let time { parts.append(formatClock(time, utc: timeShowUTC)) }
+        if let grid, let m = distanceMeters(fromGrid: myGrid, toGrid: grid) {
+            parts.append(formatDistance(meters: m, metric: unitsMetric))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - Frequency tile
+
+struct FrequencyTile: View {
+    @AppStorage("stationFrequencyMHz") private var frequencyMHz = "14.236"
+    @State private var showSheet = false
+
+    var body: some View {
+        Button {
+            showSheet = true
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("FREQUENCY ▾")
+                    .font(.caption.weight(.semibold))
+                    .tracking(1.5)
+                    .foregroundStyle(.secondary)
+                Text(frequencyMHz.isEmpty ? "--" : frequencyMHz)
+                    .font(.system(.title2, design: .monospaced).weight(.bold))
+                    .foregroundStyle(.primary)
+                Text(subLine)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            // CHANGED 2026-11-25 (D4c): fill the height so it matches the headphones tile beside it
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding()
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showSheet) {
+            FrequencySheet()
+        }
+    }
+
+    private var subLine: String {
+        guard let hz = mhzTextToHz(frequencyMHz) else { return "Tap to choose" }
+        let band = quickBandName(hz: hz).map { " · \($0)" } ?? ""
+        return "MHz · " + sidebandFor(hz: hz) + band
+    }
+}
+
+// MARK: - Headphones tile (ADDED 2026-11-25, D4c)
+
+/// SF Symbol for the current speech output (AirPods, headphones, speaker, or a cable = radio).
+func currentOutputIcon() -> String {
+    guard let p = AVAudioSession.sharedInstance().currentRoute.outputs.first else { return "speaker.slash" }
+    switch p.portType {
+    case .bluetoothA2DP, .bluetoothHFP, .bluetoothLE:
+        let n = p.portName.lowercased()
+        if n.contains("airpods max") { return "airpodsmax" }
+        if n.contains("airpods pro") { return "airpodspro" }
+        if n.contains("airpods") { return "airpods" }
+        return "headphones"
+    case .builtInSpeaker: return "speaker.wave.2.fill"
+    case .builtInReceiver: return "iphone"
+    case .headphones, .usbAudio, .lineOut: return "cable.connector"   // the radio shows up like this
+    case .airPlay: return "airplayaudio"
+    case .carAudio: return "car"
+    default: return "hifispeaker"
+    }
+}
+
+/// "LISTENING ON / Bose NC 700 / Connected". Tap anywhere to open Apple's audio picker.
+/// The safety mute itself is unchanged (LiveRxView + LiveRxBackground); this only shows it.
+struct HeadphonesTile: View {
+    let name: String
+    let ok: Bool
+    let icon: String
+
+    var body: some View {
+        ZStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("LISTENING ON")
+                    .font(.caption.weight(.semibold))
+                    .tracking(1.5)
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Image(systemName: icon)
+                    Text(name.isEmpty ? "--" : name)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .font(.headline)
+                Text(ok ? "Connected" : "Muted: output is the radio. Tap to pick headphones.")
+                    .font(.footnote)
+                    .foregroundStyle(ok ? Color.green : Color.orange)
+                    .lineLimit(3)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding()
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+
+            // Apple's route picker, stretched over the tile and nearly invisible,
+            // so a tap anywhere on the tile opens the picker.
+            RoutePickerButton()
+                .opacity(0.02)
+        }
+    }
+}
+
+// MARK: - PTT button (ADDED 2026-11-25, D5)
+
+/// Big "HOLD TO TALK" button. Shown now so the COMMS layout is final; disabled until
+/// transmit is built (Phase 2). When enabled later, press/release will key and unkey.
+struct PTTButton: View {
+    let callsign: String
+    let enabled: Bool
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "mic.fill")
+                .font(.system(size: 30))
+            Text("HOLD TO TALK")
+                .font(.title2.weight(.heavy))
+                .tracking(4)
+            Text(enabled ? "PTT: radio VOX · ID \(idCall) at end of over"
+                         : "Transmit is coming in a future update")
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+        }
+        .foregroundStyle(enabled ? Color.orange : Color.orange.opacity(0.45))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 22)
+        .background(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(enabled ? Color.orange : Color.orange.opacity(0.35), lineWidth: 3)
+        )
+        .contentShape(Rectangle())
+        .accessibilityLabel("Hold to talk")
+        .accessibilityHint(enabled ? "Press and hold to transmit" : "Transmit isn't available yet")
+        .allowsHitTesting(enabled)
+    }
+
+    private var idCall: String { callsign.isEmpty ? "your callsign" : callsign.uppercased() }
+}
+
+// MARK: - Quick-reference sheet
+
+struct FrequencySheet: View {
+    @AppStorage("stationFrequencyMHz") private var frequencyMHz = "14.236"
+    @Environment(\.dismiss) private var dismiss
+    // ADDED 2026-11-25 (Sal): type your own frequency; band + sideband worked out live.
+    @State private var customMHz = ""
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        NavigationStack {
+            List {
+                // ADDED 2026-11-25 (Sal): your own frequency comes first
+                Section {
+                    HStack {
+                        TextField("e.g. 14.2365", text: $customMHz)
+                            .keyboardType(.decimalPad)
+                            .focused($typing)
+                            .font(.title3.monospaced())
+                        Text("MHz").foregroundStyle(.secondary)
+                    }
+                    Text(customHint)
+                        .font(.footnote)
+                        .foregroundStyle(customIsHam ? Color.secondary : Color.orange)
+                    Button {
+                        useCustom()
+                    } label: {
+                        Label("Use this frequency", systemImage: "checkmark.circle.fill")
+                    }
+                    .disabled(customHz == nil)
+                } header: {
+                    Text("Your frequency")
+                } footer: {
+                    Text("Type the frequency your radio shows. The calling frequencies below are common meeting spots, not rules; use any frequency your license allows.")
+                }
+
+                Section {
+                    ForEach(freedvCallingHF) { row($0) }
+                } header: {
+                    Text("FreeDV calling frequencies (HF)")
+                } footer: {
+                    Text("FreeDV uses LSB below 10 MHz (60 m is USB) and USB above. Set your radio to match.")
+                }
+                Section {
+                    ForEach(vhfUhfCalling) { row($0) }
+                } header: {
+                    Text("VHF / UHF calling (US band plan)")
+                } footer: {
+                    Text("RADE needs SSB, so FM calling channels are shown for reference only. For any other frequency, type it on the Station tab.")
+                }
+            }
+            .navigationTitle("Frequencies")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+                // ADDED 2026-11-25: the number pad has no return key
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { typing = false }.bold()
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onAppear { customMHz = frequencyMHz }   // ADDED 2026-11-25: start from the current frequency
+        }
+    }
+
+    // MARK: Your own frequency (ADDED 2026-11-25)
+
+    /// Accepts "14.2365" or "14,2365" (comma decimal keyboards).
+    private var customHz: UInt64? {
+        mhzTextToHz(customMHz.replacingOccurrences(of: ",", with: "."))
+    }
+
+    private var customIsHam: Bool {
+        guard let hz = customHz else { return true }
+        return quickBandName(hz: hz) != nil
+    }
+
+    /// "20 m · USB" live, or a gentle warning when it isn't in a ham band we know.
+    private var customHint: String {
+        guard let hz = customHz else { return "Band and sideband show here as you type." }
+        if let band = quickBandName(hz: hz) {
+            return "\(band) · \(sidebandFor(hz: hz))"
+        }
+        return "Not inside a ham band this app knows (160 m to 70 cm). Double-check the number."
+    }
+
+    private func useCustom() {
+        guard let hz = customHz else { return }
+        let text = customMHz.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
+        frequencyMHz = text
+        reporterSetFrequency(hz: hz)
+        typing = false
+        dismiss()
+    }
+
+    private func row(_ q: QuickFrequency) -> some View {
+        Button {
+            choose(q)
+        } label: {
+            HStack(spacing: 10) {
+                Text(q.band).bold().frame(width: 58, alignment: .leading)
+                Text(q.mhz).font(.body.monospacedDigit()).bold()
+                Text(q.mode).foregroundStyle(.secondary)
+                Spacer()
+                if !q.note.isEmpty {
+                    Text(q.note).font(.caption).foregroundStyle(.secondary)
+                }
+                if isCurrent(q) {
+                    Image(systemName: "checkmark").foregroundStyle(.blue)
+                }
+            }
+            .foregroundStyle(q.selectable ? Color.primary : Color.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!q.selectable)
+    }
+
+    private func isCurrent(_ q: QuickFrequency) -> Bool {
+        guard let a = mhzTextToHz(frequencyMHz), let b = mhzTextToHz(q.mhz) else { return false }
+        return a == b
+    }
+
+    /// Same effect as typing it on the Station tab: saves it and tells FreeDV Reporter.
+    private func choose(_ q: QuickFrequency) {
+        frequencyMHz = q.mhz
+        if let hz = mhzTextToHz(q.mhz) { reporterSetFrequency(hz: hz) }
+        dismiss()
+    }
+}
