@@ -53,6 +53,8 @@ struct StationView: View {
     @AppStorage(kUnitsMetric) private var unitsMetric = false
     @AppStorage(kSetupComplete) private var setupComplete = false   // ADDED 2026-11-25 (setup)
     @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0       // ADDED 2026-11-27: TX audio level (dB)
+    @AppStorage(kMicAgcOn) private var micAgcOn = true              // ADDED 2026-11-29: mic AGC + limiter
+    @AppStorage(kMicPresenceOn) private var micPresenceOn = false   // ADDED 2026-11-29: voice presence EQ (default OFF after Sal's test)
     // ADDED 2026-11-25 (D7b): callsign lookup settings (password lives in the Keychain, not here)
     @AppStorage(kCallsignLookupOn) private var lookupOn = true
     @AppStorage(kHamQTHUsername) private var hamqthUser = ""
@@ -124,7 +126,16 @@ struct StationView: View {
                     Slider(value: $txLevelDb, in: Double(txMinLevelDb)...Double(txTestMaxLevelDb), step: 1)
                     Text("QMX: start at +6 dB (it expects full-scale USB audio). FT-891 + Digirig: start at 0 dB and keep the ALC barely moving. Set it on a dummy load first.")
                         .font(.caption).foregroundStyle(.secondary)
-                    Text("Transmit is coming in a future update. VOX on the radio is the first PTT option; CAT control may follow.")
+                    // ADDED 2026-11-29: mic AGC + limiter toggle (default on)
+                    Toggle("Mic AGC + limiter", isOn: $micAgcOn)
+                    Text("Keeps your voice at a steady level and stops clipping before it's encoded. Leave it on unless you're testing.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    // ADDED 2026-11-29: presence EQ toggle (default on)
+                    Toggle("Voice presence EQ", isOn: $micPresenceOn)
+                    Text("Experimental. RADE's voice model rebuilds speech, so EQ can change how you sound. Off is usually most natural.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    // CHANGED 2026-11-29: transmit works now (was "Transmit is coming in a future update...")
+                    Text("Hold HOLD TO TALK on COMMS to transmit. The radio's VOX keys it. QMX: set Menu > SSB > Input to USB (not Auto).")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 

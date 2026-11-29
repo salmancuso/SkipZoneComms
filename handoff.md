@@ -2,7 +2,7 @@
 Session: 3 (2026-11-27, ended ~evening; "stop here, document everything")
 Date: 2026-11-27 (rewrite 37, full consolidation; previous version saved as backup/handoff-20261127-before-rewrite37.md, and the session 2 long version as backup/handoff-20261125-rewrite31-final.md)
 Phase: 2 (Transmit). Live PTT voice transmit WORKS on the bench. Next: tail cut-off / EOO callsign over the air, mic EQ, then on-air contact.
-Prompts since last update: 0
+Prompts since last update: 0 (rewrite 38 note, 2026-11-29)
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.
@@ -12,7 +12,23 @@ Prompts since last update: 0
 - This file wins over other notes unless Sal says otherwise.
 - Dated backups (cp -n, check the name is free) before editing important files. Swift backups: SkipZoneComms/backup/. C helper backups: Spikes/backup/. Handoff/doc backups: backup/.
 
-## Where We Stopped (pick up here)
+## Session 4 (2026-11-29) [newest, read first]
+- git status clean at start (wrap-up commit landed).
+- FreeDV Record diagnostic (raw "From Radio" WAV, QMX TX → FT-891 RX → Digirig → Mac): the RECEIVE side into the Mac is badly overloaded: during the over RMS -1 dBFS, 37% of samples pinned at full scale (exact digital ceiling = clipping in the FT-891/Digirig/Mac input path), only 43% of energy in 0.7-2.3 kHz and 43% above 3 kHz (distortion). Noise floor -52 dBFS. Very likely why the EOO/W6SAL is missed and why the receiver drops the last speech (cut-off tail). FIX TO DO: lower the Digirig's input volume on the Mac (System Settings > Sound > Input) until FreeDV's Level meter sits mid-scale; maybe FT-891 ATT. Not yet done/verified.
+- Decoded speech recordings (FreeDV "From Decoder", Sal noticed "lots of clipping"): speech RMS about -8 dBFS median, peaks at full scale, 5-20% clipped in loud parts. RADE reproduces the loudness of the encoder input, so this starts at the iPhone mic (raw, unprocessed, too hot). Both recordings in uploads (FDV_FromRadio_20261129-145350.wav, FDV_FromDecoder_20261129-145619.mp3, -145835.mp3).
+- MIC PROCESSING WRITTEN 2026-11-29 (Sal: "I would love for you to add some mic AGC, limiter and level readout"; not yet built): LiveTx.swift processMic (16 kHz): 100 Hz Butterworth high-pass, AGC toward -20 dBFS RMS (gain -12..+18 dB, ~20 ms down / ~1 s up, holds below -55 dBFS), peak limiter at -3 dBFS (instant attack, ~50 ms release); MicProcState in Mutex; resetMicProc per over; readMicMeter. LiveRxView: mic readout under the PTT button while transmitting (in → out dBFS, AGC gain, bar with green target band, red if peaks hit -1 dBFS). StationView > Transmit: "Mic AGC + limiter" toggle (key micAgcOn, default on) and updated text (transmit works; QMX SSB Input = USB). Backups LiveTx-20261129, LiveRxView-20261129, StationView-20261129.
+
+- Mic AGC built + verified: COMMS readout showed "in -21 → out -22 dBFS, AGC -1 dB" (mic level was already fine).
+- Mac input fix: Digirig "USB Audio Device" input was +8.0 dB in Audio MIDI Setup; Sal lowered it; FreeDV Level meter now about 1/3 (receive overload gone).
+- DECODED CLIPPING ROOT CAUSE: FreeDV's Speaker Level slider was at +20 dB (earlier screenshots showed 0 dB). Set back to 0 → decoded voice clean: -23 dBFS RMS, peak -1.5 dBFS, 0% clipped. Sal: "BETTER, not nearly as crisp... but understandable." Spectrum of decoded voice: ~79% energy below 500 Hz, ~5% 1-2 kHz, <1% above 2 kHz (muffled).
+- W6SAL still NOT shown after a live over, even with the receive overload fixed. Waterfall shows energy outside the RADE band (0.25-0.75 and 2.25-2.9 kHz): distortion from FT-891 front-end overload (TX inches away; try ATT) or the QMX SSB TX AGC/EQ (try off). Next to test, one at a time.
+- DECISION (Sal, 2026-11-29): don't depend on desktop FreeDV settings (can't control what other operators set); improve the app's own TX side.
+- PRESENCE EQ WRITTEN 2026-11-29 (not yet built): LiveTx.swift biquads (BiquadCoeffs/BiquadState, biquadStep, peakingEQ, lowShelfEQ), low shelf 250 Hz -3 dB + peaking 3 kHz +6 dB Q 1.0 at 16 kHz, after the 100 Hz high-pass and BEFORE the AGC; verified response in Python (100 Hz -2.9, 500 Hz 0, 2 kHz +3, 3 kHz +6, 4 kHz +3.5, 6 kHz +0.5 dB). Toggle Station > Transmit "Voice presence EQ" (key micPresenceOn, default on). resetMicProc(agcOn:presenceOn:). Backups LiveTx-20261129b, StationView-20261129b.
+
+- PRESENCE EQ RESULT (2026-11-29): Sal: "That sounds nothing like me. Yikes." Decoded spectrum shifted oddly (500-1000 Hz 15→37%, 2-3 kHz DOWN 0.6→0.3%, 4-8 kHz 0.6→2.7%). Lesson: RADE's neural vocoder (LPCNet features + FARGAN) rebuilds speech from a spectral envelope + pitch; classic SSB EQ distorts the identity of the voice instead of adding clarity. Feed it natural, clean, well-leveled speech. CHANGE: presence EQ default OFF (toggle kept as "experimental"); AGC + limiter + 100 Hz low-cut stay on. Verified: with EQ off Sal says "better" (FDV_FromDecoder_20261129-152752.wav). Current TX chain = 100 Hz low-cut → AGC (-20 dBFS target) → -3 dBFS limiter → RADE.
+- NEXT: commit; then the missing W6SAL: (a) FT-891 ATT on (front-end overload from the TX inches away), (b) QMX SSB TX AGC/EQ off. One at a time, check FreeDV callsign box after each live over.
+
+## Where We Stopped (pick up here) [as of 2026-11-27]
 1. **Live PTT voice transmit works** (2026-11-27): hold HOLD TO TALK on COMMS, talk into the iPhone → RADE → QMX (SSB, dummy load) → FT-891 + FreeDV 2.4.1 on the Mac: Sal hears his voice.
 2. **NEW observation (Sal, end of session): releasing PTT cuts off the tail end of the transmission on the receive side** before it's fully heard.
 3. **EOO callsign does not arrive over the air** (FreeDV shows no W6SAL after a live over, and none on the earlier file run via the FT-891). It DOES decode in loopback (our receiver) and when FreeDV plays the iPhone's TX-0 file directly, so the callsign bits are correct.

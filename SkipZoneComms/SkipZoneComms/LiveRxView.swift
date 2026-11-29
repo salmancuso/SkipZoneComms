@@ -43,6 +43,7 @@ struct LiveRxView: View {
     @State private var txReminderShown = false                  // once per app session
     @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0
     @AppStorage(kLicenseMode) private var licenseMode = ""
+    @State private var micMeter: (inDb: Float, outDb: Float, peakDb: Float, gainDb: Float) = (-100, -100, -100, 0)   // ADDED 2026-11-29
     @AppStorage("commsDetailsOpen") private var detailsOpen = false   // ADDED 2026-11-25 (D4d)
     @AppStorage("commsAudioOpen") private var audioOpen = false       // ADDED 2026-11-25 (D4d)
 
@@ -108,6 +109,11 @@ struct LiveRxView: View {
                 PTTButton(callsign: myCallsign, enabled: pttEnabled, state: pttState,
                           disabledReason: pttDisabledReason,
                           onPress: { down in down ? pttDown() : pttUp() })
+
+                // ADDED 2026-11-29: mic level readout while transmitting
+                if pttState == .transmitting {
+                    micLevelView
+                }
 
                 // MOVED here 2026-11-25 (Sal): order is now tiles → Start/Stop → waterfall → PTT → Last heard
                 LastHeardCard(callsign: status.lastCallsign, snrDb: status.lastCallsignSnrDb,
@@ -570,7 +576,33 @@ struct LiveRxView: View {
         }
     }
 
+    // ADDED 2026-11-29: mic readout. Bar covers -40..0 dBFS; green band is the AGC target zone.
+    private var micLevelView: some View {
+        let out = micMeter.outDb
+        let frac = CGFloat(max(0, min(1, (out + 40) / 40)))
+        let color: Color = micMeter.peakDb > -1 ? .red : (out > -26 && out < -12 ? .green : .orange)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Mic").bold()
+                Spacer()
+                Text(String(format: "in %.0f → out %.0f dBFS · AGC %+.0f dB", micMeter.inDb, out, micMeter.gainDb))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.secondary.opacity(0.2))
+                    Capsule().fill(color).frame(width: geo.size.width * frac)
+                }
+            }
+            .frame(height: 8)
+        }
+        .padding(.horizontal, 4)
+    }
+
     private func refresh() {
+        // ADDED 2026-11-29: mic readout while transmitting
+        if pttState == .transmitting { micMeter = readMicMeter() }
         // ADDED 2026-11-27 (TX-2b): 2-minute transmit timeout
         if pttState == .transmitting && Date().timeIntervalSince(txStartTime) > txTimeoutSeconds {
             pttUp(reason: "Transmit timed out after 2 minutes. Over sent.")
