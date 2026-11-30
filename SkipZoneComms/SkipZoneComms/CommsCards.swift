@@ -305,11 +305,18 @@ struct HeadphonesTile: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding()
             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            // CHANGED 2026-11-29: a VISIBLE route picker icon in the corner (Apple's supported way to
+            // open the picker). The near-invisible full-tile overlay stopped responding (Sal, 2026-11-29).
+            .overlay(alignment: .topTrailing) {
+                RoutePickerButton()
+                    .frame(width: 40, height: 40)
+                    .padding(4)
+                    .accessibilityLabel("Choose headphones")
+            }
 
-            // Apple's route picker, stretched over the tile and nearly invisible,
-            // so a tap anywhere on the tile opens the picker.
-            RoutePickerButton()
-                .opacity(0.02)
+            // Before 2026-11-29: Apple's route picker stretched over the tile at near-zero opacity:
+            // RoutePickerButton()
+            //     .opacity(0.02)
         }
     }
 }

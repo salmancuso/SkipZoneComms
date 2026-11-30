@@ -109,6 +109,9 @@ nonisolated func onAudioSessionQueue<T: Sendable>(_ work: @escaping @Sendable ()
 
 nonisolated func prepareSessionForPickerBlocking() {
     let s = AVAudioSession.sharedInstance()
+    // ADDED 2026-11-29: fully let go of the previous session first (e.g. the .multiRoute TX session,
+    // which has no Bluetooth) so iOS re-offers Bluetooth headphones after a PTT over.
+    try? s.setActive(false, options: .notifyOthersOnDeactivation)
     try? s.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothA2DP])
     try? s.setActive(true)
 }
