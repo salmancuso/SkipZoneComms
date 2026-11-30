@@ -28,7 +28,9 @@ nonisolated struct ReporterConfig: Sendable {
     var message = ""
     var version = "SkipZone Comms 0.1"
     var os = "iOS"
-    var rxOnly = true              // flips to false when Phase 2 (transmit) exists
+    // var rxOnly = true           // flips to false when Phase 2 (transmit) exists
+    var rxOnly = false             // CHANGED 2026-11-29: transmit works, so report as a TX-capable station
+                                   // (with rx_only true the site shows "Receive Only" and no "Transmitting")
     var mode = "RADEV1"
     var transmitting = false
 }
