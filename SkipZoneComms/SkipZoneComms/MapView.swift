@@ -125,7 +125,7 @@ struct MapView: View {
     private var statusLine: String {
         switch reporter.state {
         case .off:
-            return "Reporter is off. Turn it on in the Station tab to see stations."
+            return "Reporter is off. Turn it on in Settings to see stations."
         case .connecting:
             return "Connecting to qso.freedv.org..."
         case .error:

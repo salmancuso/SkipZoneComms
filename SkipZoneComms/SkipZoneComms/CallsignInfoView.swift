@@ -104,7 +104,7 @@ struct CallsignInfoView: View {
         switch info?.source {
         case "HamQTH": return "Name and location: data provided by HamQTH.com. Country: cty.dat by AD1C."
         case "callook": return "Name and location: callook.info (FCC license data). Country: cty.dat by AD1C."
-        default: return "No online details yet. Country from cty.dat by AD1C. Turn on callsign lookup in Station for names and locations."
+        default: return "No online details yet. Country from cty.dat by AD1C. Turn on callsign lookup in Settings for names and locations."
         }
     }
 }

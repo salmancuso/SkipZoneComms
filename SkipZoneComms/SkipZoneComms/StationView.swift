@@ -71,6 +71,29 @@ struct StationView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // ADDED 2026-11-29 (Sal): Radio setup tips at the very top, made to stand out
+                Section {
+                    NavigationLink {
+                        RadioTipsView()
+                    } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "book.fill")
+                                .font(.title2)
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Radio setup tips").font(.headline)
+                                Text("Settings for the QMX and FT-891, TX level, bench testing. Start here.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+                .listRowBackground(Color.orange.opacity(0.12))
+
                 Section("Station") {
                     TextField("Callsign (e.g. W6SAL)", text: $callsign)
                         .textInputAutocapitalization(.characters)
@@ -199,6 +222,8 @@ struct StationView: View {
 
                 // ADDED 2026-11-25 (D3): the old Tests tab lives here now
                 Section("More") {
+                    // MOVED 2026-11-29 (Sal): Radio setup tips now sit at the top of Settings.
+                    // NavigationLink { RadioTipsView() } label: { Label("Radio tips", systemImage: "lightbulb") }
                     NavigationLink {
                         DecodeTestView()
                             .onAppear { stopActiveLiveRx() }   // ADDED 2026-11-25 (D4a): tests need the audio session
@@ -218,7 +243,7 @@ struct StationView: View {
                     }
                 }
             }
-            .navigationTitle("Station")
+            .navigationTitle("Settings")   // CHANGED 2026-11-29 (Sal): was "Station"
             // ADDED 2026-11-25: the number pad has no return key, so add a Done button above
             // the keyboard, and let a drag on the form dismiss it too.
             .scrollDismissesKeyboard(.interactively)

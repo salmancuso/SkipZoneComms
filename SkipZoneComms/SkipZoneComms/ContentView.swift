@@ -23,7 +23,8 @@ struct ContentView: View {
                 .tabItem { Label("LOG", systemImage: "list.bullet.rectangle") }
             // ADDED 2026-11-25 (feature C1): station settings + FreeDV Reporter
             StationView()
-                .tabItem { Label("STATION", systemImage: "antenna.radiowaves.left.and.right") }
+                // CHANGED 2026-11-29 (Sal): tab renamed STATION → SETTINGS
+                .tabItem { Label("SETTINGS", systemImage: "gearshape") }
         }
         .onAppear { startReporterIfEnabled() }   // ADDED 2026-11-25: resume reporting if it was on
         .task { await runLiveRxBackgroundLoop() }   // ADDED 2026-11-25 (D4a): receive keeps running on every tab

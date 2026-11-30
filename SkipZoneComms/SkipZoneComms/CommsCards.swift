@@ -445,7 +445,7 @@ struct FrequencySheet: View {
                 } header: {
                     Text("VHF / UHF calling (US band plan)")
                 } footer: {
-                    Text("RADE needs SSB, so FM calling channels are shown for reference only. For any other frequency, type it on the Station tab.")
+                    Text("RADE needs SSB, so FM calling channels are shown for reference only. For any other frequency, type it in Your frequency above or in Settings.")
                 }
             }
             .navigationTitle("Frequencies")

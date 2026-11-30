@@ -516,8 +516,8 @@ struct LiveRxView: View {
     }
 
     private var pttDisabledReason: String {
-        if !looksLikeCallsign(myCallsign) { return "Set your callsign in Station to transmit" }
-        if licenseMode.isEmpty { return "Finish setup (Station > Run setup again) to transmit" }
+        if !looksLikeCallsign(myCallsign) { return "Set your callsign in Settings to transmit" }
+        if licenseMode.isEmpty { return "Finish setup (Settings > Run setup again) to transmit" }
         return "Starting receive..."
     }
 

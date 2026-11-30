@@ -237,6 +237,16 @@ struct SetupView: View {
             HeadphonesTile(name: outputName, ok: outputOK, icon: outputIcon)
                 .frame(height: 110)
             Text(routeText).font(.footnote).foregroundStyle(.secondary)
+            // ADDED 2026-11-29: the two settings that cost us the most time on the bench
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Using a QRP Labs QMX? Set Menu > SSB > Input to USB (not Auto), or it won't transmit.", systemImage: "lightbulb")
+                Label("Using a Digirig with an FT-891? USB mode (not DATA), and menu 11-05 SSB MIC SELECT = REAR.", systemImage: "lightbulb")
+                Text("More in Settings > Radio setup tips.")
+                    .foregroundStyle(.secondary)
+            }
+            .font(.footnote)
+            .padding(12)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
             Text("No radio handy? You can finish setup now and plug it in later.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
@@ -266,7 +276,7 @@ struct SetupView: View {
             Text("When on, your callsign, grid square, frequency and the stations you hear are shown publicly on qso.freedv.org, the same as the FreeDV app. It also fills the MAP tab with other stations.")
             Text("Don't report from the FreeDV app and SkipZone Comms with the same callsign at the same time; the site shows one row per callsign.")
                 .font(.footnote).foregroundStyle(.secondary)
-            Text("You can change this anytime in Station.")
+            Text("You can change this anytime in Settings.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
