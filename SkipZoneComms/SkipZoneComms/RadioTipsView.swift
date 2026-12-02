@@ -42,10 +42,16 @@ struct RadioTipsView: View {
                         "Never Digi: Digi mode is single-tone only (FT8, JS8) and won't carry RADE. The channels near 5.3 MHz use USB.", .both)
                 setting("Menu > SSB > Input", "USB   (default: Auto)",
                         "REQUIRED. With Auto, the QMX never transmitted USB audio in SSB mode, from the iPhone or from FreeDV on a computer. This one setting cost us an evening.", .tx)
+                // CHANGED 2026-11-30 (Sal): record bench values; split threshold and hold into their own rows
                 setting("VOX", "On",
-                        "QMX VOX keys on USB audio once SSB Input is USB. Our radio came with VOX threshold 20 and hold time 10. If keying drops out mid-over, lower the threshold or raise the hold time.", .tx)
-                setting("CAT timeout", "Off when using VOX",
-                        "QRP Labs' advice for VOX operation.", .tx)
+                        "QMX VOX keys on USB audio once SSB Input is USB.", .tx)
+                setting("VOX Threshold", "0",
+                        "Percent of full-scale USB audio; 0 keys on any audio from the app. Quiet the iPhone (Silent mode or a Focus) so alert sounds don't key the radio.", .tx)
+                setting("VOX Hold Time", "10   (1.0 s)",
+                        "In tenths of a second. Keeps the radio keyed long enough to send the end-of-over callsign. If transmit drops out mid-over, raise it.", .tx)
+                // CHANGED 2026-11-30 (Sal): record bench value and the reason
+                setting("CAT timeout", "Disabled   (ours was 120 s)",
+                        "QRP Labs says to disable it with VOX. Otherwise the radio can drop to receive at the same moment the app's 2-minute limit ends an over, cutting off your callsign at the end.", .tx)
                 setting("SSB TX AGC / EQ", "Default (On)",
                         "The QMX processes SSB transmit audio by default. We left it on; FreeDV's QMX guide says turning it off may help.", .tx)
                 setting("Power", "Fixed (about 5 W)",

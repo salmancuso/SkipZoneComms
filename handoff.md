@@ -1,8 +1,8 @@
 # SkipZone Comms handoff.md
-Session: 4 (2026-11-29, ended evening; Sal: "document everything", next chat = aesthetics)
-Date: 2026-11-29 (rewrite 38, full consolidation; previous version saved as backup/handoff-20261129-before-rewrite38.md)
+Session: 5 (2026-11-30, "Small loose ends" chat)
+Date: 2026-12-02 (rewrite 42; previous version saved as backup/handoff-20261202-before-rewrite42.md)
 Phase: 2 (Transmit) is functionally DONE on the bench. PLAN (Sal, 2026-11-29): Session 5 = "Small loose ends" chat. Session 6 = front end polish + getting ready to ship.
-Prompts since last update: 0 (rewrite 38b, 2026-11-29: orange card verified, session plan set)
+Prompts since last update: 0 (rewrite 42, 2026-12-02: CAT timeout verified on bench + in Radio setup tips; commit pending)
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.
@@ -12,17 +12,24 @@ Prompts since last update: 0 (rewrite 38b, 2026-11-29: orange card verified, ses
 - This file wins over other notes unless Sal says otherwise.
 - Dated backups (cp -n, check the name is free) before editing important files. Swift backups: SkipZoneComms/backup/. C helper backups: Spikes/backup/. Handoff/doc backups: backup/.
 
-## Where We Stopped (pick up here) [2026-11-29]
-0. **2026-11-29 VERIFIED (Sal: "Orange card looks good"):** the Settings rename + Radio setup tips card below runs on the iPhone. Commit if not done yet (git status showed it uncommitted at wrap-up).
-1. **Settings rename work (verified; commit pending):**
+## Where We Stopped (pick up here) [2026-11-30]
+0. **2026-11-30 COMMITTED: c75e1d1** "Settings tab (was Station); Radio setup tips at top; radio tips v3" (23 files). First try failed on a stale empty .git/index.lock dated 2026-11-29 17:12; Sal removed it and the commit went through.
+0b. **Session 5 loose end (a), in progress:**
+   - QMX VOX values recorded (VOX On, Threshold 0, Hold Time 10 = 1.0 s); Claude recommended keeping Threshold 0.
+   - RadioTipsView.swift QMX section: old single VOX row split into VOX / VOX Threshold / VOX Hold Time rows (backup RadioTipsView-20261130). **VERIFIED on iPhone 2026-11-30** (Sal: "Yes", red TX arrows). Not committed yet.
+   - QMX CAT timeout was 120 s; Sal set it to **Disabled** 2026-11-30 (QRP Labs: disable with VOX; also avoids clipping the EOO when an over hits the app's 2-minute timeout). **Bench PTT check VERIFIED** (keys and drops back cleanly).
+   - RadioTipsView CAT timeout row now "Disabled (ours was 120 s)" + reason (backup RadioTipsView-20261130b). **VERIFIED on iPhone.**
+   - **Commit pending** ("Radio tips: QMX VOX threshold/hold and CAT timeout (disabled) recorded"). First try failed: Sal's new Terminal was in ~ (not a git repository); needs `cd` into the repo first.
+   - Still to get: Mac Digirig input value (Audio MIDI Setup).
+1. **Settings rename work (verified 2026-11-29; committed c75e1d1 2026-11-30):**
    - Tab rename STATION → **SETTINGS** (gear icon `gearshape`), screen title "Settings".
    - **"Radio setup tips"** promoted to the TOP of Settings as a highlighted orange card (book.fill icon in an orange rounded square, bold title, caption "Settings for the QMX and FT-891, TX level, bench testing. Start here.", row background orange 12%). Old More > "Radio tips" link commented out.
    - RadioTipsView.swift (new file, untracked) title "Radio setup tips"; section "TX audio level (Settings > Transmit)".
    - User-facing "Station" → "Settings" in SetupView (radio tip box: "More in Settings > Radio setup tips."; "You can change this anytime in Settings."), LiveRxView PTT disabled reasons, CommsCards frequency sheet footer ("type it in Your frequency above or in Settings"), MapView Reporter-off line, CallsignInfoView footer.
    - Kept on purpose: `Section("Station")` in Settings (callsign/grid = your station), SetupView "Station callsign (club or control operator)", LogExport "Station W6SAL". Struct name StationView and all setting keys unchanged.
    - Backups: ContentView-20261129, CallsignInfoView-20261129, MapView-20261129, StationView-20261129d, SetupView-20261129b, LiveRxView-20261129b, CommsCards-20261129b, RadioTipsView-20261129c (plus earlier -20261129 / -b).
-2. **First step next chat:** Sal presses Cmd+R, checks the SETTINGS tab + Radio setup tips card, then commits, e.g. `git add -A && git commit -m "Settings tab (was Station); Radio setup tips at top; radio tips v3"`.
-3. Then start the **aesthetics pass** (Sal's plan: new chat). Bring screenshots of each tab (COMMS idle / receiving / transmitting, MAP, LOG, SETTINGS, Radio setup tips, Setup flow) so the new chat sees the current look.
+2. Done 2026-11-30: commit (see #0).
+3. After the Session 5 loose ends, Session 6 is the **aesthetics pass** (Sal's plan: new chat). Bring screenshots of each tab (COMMS idle / receiving / transmitting, MAP, LOG, SETTINGS, Radio setup tips, Setup flow) so the new chat sees the current look.
 
 ## Session 4 summary (2026-11-29)
 - **Receive overload found and fixed (bench):** FreeDV "From Radio" WAV showed RMS -1 dBFS, 37% samples clipped. Digirig input on the Mac was +8.0 dB in Audio MIDI Setup; Sal lowered it (FreeDV Level meter ~1/3).
@@ -44,7 +51,7 @@ Prompts since last update: 0 (rewrite 38b, 2026-11-29: orange card verified, ses
 - TX-2a DONE (ec5908f): streaming szc_tx (szc_rade_tx_stream.c/.h).
 - TX-2b DONE (c7db244): live press-and-hold PTT, "Quiet the iPhone" alert on first press, 2-minute timeout, stops if you leave COMMS, enabled only with a valid callsign + setup license step.
 - Mic chain (502ec68), Reporter TX (21ba32d), picker (763113d): see summary.
-- TX-3 polish: radio tips DONE (uncommitted); "tap to toggle" PTT NOT done.
+- TX-3 polish: radio tips DONE (c75e1d1); "tap to toggle" PTT NOT done.
 - TX-4 first on-air two-way contact: NOT done.
 - Current TX chain: iPhone built-in mic → 16 kHz → 100 Hz low-cut → AGC → -3 dBFS limiter → szc_tx (RADE V1) → TX level (txLevelDb, default 0) → soft limit → hardware-rate stereo → USB → radio VOX keys it → release: szc_tx_end (EOO with callsign) + 1 s tail → wait until played → restore RX session.
 
@@ -52,8 +59,8 @@ Prompts since last update: 0 (rewrite 38b, 2026-11-29: orange card verified, ses
 ### QRP Labs QMX mini (USB-C to iPhone)
 - Mode USB above 10 MHz, LSB below 10 MHz (5.3 MHz channels USB). Never Digi for RADE (Digi keys only on single-tone signals).
 - **Menu > SSB > Input = USB (NOT Auto).** THE fix (Sal, 2026-11-27).
-- VOX On. Found at threshold 20, hold 10. **Final values Sal settled on: still not recorded** (ask; put exact numbers in Radio setup tips).
-- CAT timeout: QRP Labs says disable with VOX; not yet checked.
+- **VOX On, VOX Threshold 0, VOX Hold Time 10** (Sal read off the radio 2026-11-30). Per QRP Labs SSB beta notes: threshold = % of full-scale USB audio (0 = keys on any audio); hold = tenths of a second (10 = 1.0 s, covers the app's 1 s post-EOO tail). Trade-off of 0: stray iPhone sounds can key TX (the app's "Quiet the iPhone" alert covers it). Optional untested idea: Threshold ~10 for margin; only if it keys just as cleanly on a bench test.
+- CAT timeout: **Disabled** (was 120 s; changed 2026-11-30). QRP Labs: disable with VOX. Reason for us: the app's TX timeout is also 2 min, and the EOO + 1 s tail go out after it, so a 120 s radio timeout could clip the callsign. Refs: CAT manual https://qrp-labs.com/images/qmx/manuals/cat_1_04_001.pdf
 - TX AGC/EQ in SSB menu: left at defaults.
 - If USB audio goes silent or acts stuck: power-cycle, then replug USB.
 - Receive: AGC must stay ON (off = no audio to the computer). Defaults: AGC On, Threshold S 8, Slope 80, Noise filter 10, Hang time 80, Smooth samples 50, Recovery 10 dB/s, Sample blocks 2, AGC Display On, 3 dB per bar.
@@ -100,7 +107,8 @@ Prompts since last update: 0 (rewrite 38b, 2026-11-29: orange card verified, ses
 - 2026-11-24: on-device decode; first live on-air RADE sync (QMX, 7.1815 LSB).
 - 2026-11-25: two-radio receive bench test; audio trim/EQ/presets; waterfall; Reporter client; EOO callsign decode; Map + game mode; D1-D8 UI pass; contact log + ADIF/CSV; flags; callsign lookup; first-run setup.
 - 2026-11-27: TX-0, TX-1, TX-2a, TX-2b; QMX SSB Input fix.
-- 2026-11-29: mic chain, W6SAL over the air, Reporter Transmitting, picker fix, radio tips, Settings rename (uncommitted).
+- 2026-11-29: mic chain, W6SAL over the air, Reporter Transmitting, picker fix, radio tips, Settings rename.
+- 2026-11-30: Settings rename + Radio setup tips committed (c75e1d1).
 
 ## App Code Map (SkipZoneComms/SkipZoneComms/, synced folder: new files auto-compile)
 - ContentView.swift (tabs incl. SETTINGS, Reporter resume, background loop, setup cover); MyApp.swift.
@@ -128,7 +136,7 @@ stationCallsign, stationGrid, stationFrequencyMHz, stationMessage, reportingOn, 
 wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket; "40{auth}" role report, callsign, grid_square, version "SkipZone Comms 0.1", rx_only false, os, protocol_version 2; events freq_change, tx_report, message_update, rx_report. One row per callsign.
 
 ## Next Steps (first step only is required)
-1. Sal: `git status`; commit the Settings rename + Radio setup tips if not done ("Settings tab (was Station); Radio setup tips at top; radio tips v3").
+1. Sal: `cd ~/Documents/Personal/Sal/programming/SkipZoneComms` then commit the Radio tips QMX changes.
 
 ### Session 5: Small loose ends (one at a time, in this order)
 a. Record Sal's exact QMX VOX threshold/hold and CAT timeout, plus the Mac Digirig input value; put the numbers in Radio setup tips + RADIO SETTINGS here.
@@ -147,7 +155,7 @@ d. Optional if time: Reporter RX callsign "--"; FARGAN re-warm between overs; re
 - First on-air two-way RADE contact (better band time, more power or FT-891 on the antenna), then email Peter Marks VK3TPM for the alternative software listing.
 
 ## Open Questions (who said what)
-- QMX final VOX values and CAT timeout; Mac Digirig input value (Sal, asked, unanswered).
+- Mac Digirig input value (Sal, asked, unanswered). QMX VOX values and CAT timeout answered 2026-11-30.
 - FT-891 keys with its VOX switch off: what's keying it?
 - Is the tail cut-off fully gone? (Likely the bench overload; recheck on air.)
 - HamQTH setup in onboarding or only Settings? (asked 2026-11-25, unanswered)
@@ -156,13 +164,14 @@ d. Optional if time: Reporter RX callsign "--"; FARGAN re-warm between overs; re
 ## Environment
 - Mac: Apple Silicon MacBook Pro, Xcode 27.2, iPhoneOS 27.2 SDK, FreeDV 2.4.1. iPhone 16 Pro Max "W6SAL" (iOS 27.0.1); iPad.
 - Radios: QMX mini, FT-891 + Digirig Mobile, dummy load. Headphones: AirPods Pro, Bose NC 700.
-- Repo: ~/Documents/Personal/Sal/programming/SkipZoneComms (main, iCloud-synced). Last commit: 763113d (picker).
+- Repo: ~/Documents/Personal/Sal/programming/SkipZoneComms (main, iCloud-synced). Last commit: c75e1d1 (Settings rename + Radio setup tips, 2026-11-30).
 
 ## Gotchas Learned
 - Bench overload: two radios inches apart can overload the receiver front end and the computer input → smeared waterfall, missing EOO callsign, clipped tail. Fix: receiver ATT on, computer input gain down, FreeDV Speaker Level 0 dB.
 - RADE + EQ: the neural vocoder rebuilds the voice; EQ changes who you sound like. Feed it clean, leveled, natural speech.
 - QMX SSB from USB audio: Menu > SSB > Input = USB, not Auto. Check the TX audio source first on any new radio.
 - Cmd+B only builds; Cmd+R installs and relaunches on the iPhone.
+- New Terminal windows open in ~ ("not a git repository"): always `cd` into the repo before git commands.
 - A locked screen suspends the app; keep the screen awake while transmitting/testing.
 - RADE receivers need ~1 s of audio after the EOO.
 - After a .multiRoute TX session, deactivate the session before restoring .playAndRecord or Bluetooth won't come back.
@@ -172,6 +181,7 @@ d. Optional if time: Reporter RX callsign "--"; FARGAN re-warm between overs; re
 - Swift exclusivity: don't read and write the same optional var in one statement.
 - AVAudioConverter streaming: pointer flag + .noDataNow.
 - Backups: cp -n and check the name is free.
+- Stale .git/index.lock (2026-11-30): "Unable to create index.lock: File exists" → check `ls -la .git/index.lock`; if it's old and 0 bytes and no git is running, `rm .git/index.lock` and retry. Likely cause: a git command from Claude's sandbox or iCloud sync dying mid-run. Claude: in the sandbox, use read-only `git --no-optional-locks status/log` only; Sal runs all writes.
 - Web fetch is OFF in this workspace; WebSearch works. Sal runs builds and git.
 - Large frequency offsets make RADE lock on shifted carriers: match radios exactly.
 - FreeDV Start Modem with Hamlib can flip the FT-891 to DATA: use "No frequency or mode changes".
