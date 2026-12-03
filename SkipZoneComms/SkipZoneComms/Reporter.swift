@@ -26,7 +26,8 @@ nonisolated struct ReporterConfig: Sendable {
     var grid = ""
     var frequencyHz: UInt64 = 0
     var message = ""
-    var version = "SkipZone Comms 0.1"
+    // var version = "SkipZone Comms 0.1"
+    var version = "SkipZone Comms"   // CHANGED 2026-12-03 (Sal): no version number in the Version column
     var os = "iOS"
     // var rxOnly = true           // flips to false when Phase 2 (transmit) exists
     var rxOnly = false             // CHANGED 2026-11-29: transmit works, so report as a TX-capable station

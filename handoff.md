@@ -1,8 +1,21 @@
 # SkipZone Comms handoff.md
 Session: 5 (2026-11-30, "Small loose ends" chat)
-Date: 2026-12-02 (rewrite 42; previous version saved as backup/handoff-20261202-before-rewrite42.md)
+Date: 2026-12-03 (rewrite 48; previous version saved as backup/handoff-20261203-before-rewrite48.md)
 Phase: 2 (Transmit) is functionally DONE on the bench. PLAN (Sal, 2026-11-29): Session 5 = "Small loose ends" chat. Session 6 = front end polish + getting ready to ship.
-Prompts since last update: 0 (rewrite 42, 2026-12-02: CAT timeout verified on bench + in Radio setup tips; commit pending)
+Prompts since last update: 0 (rewrite 48, 2026-12-03: Tap to talk verified; Acknowledgements screen coded; cty.dat "used with permission" removed)
+**BATCHING (Sal, 2026-12-03): don't load anything on the iPhone yet; tick off more items, then one Cmd+R test of everything.** Pending on-device checks:
+- Radio setup tips: FT-891 Connection + Keying rows (DR-891). **VERIFIED 2026-12-03.**
+- Tap to talk: on and off (hold mode unchanged; tap starts/stops; 2-min timeout; leaving COMMS stops). **VERIFIED 2026-12-03** (Sal: "Yes, it works"; tap on/tap off on dummy load).
+- FreeDV team acknowledgement (Sal OK'd 2026-12-03). CODED, not built: NEW FILE AcknowledgementsView.swift (independence statement per Peter's email; thanks David VK5DGR, Peter VK3TPM, Mooneer K6AQ, Walter K5WH + PLT; open-source list with full license text copied from vendor/rade_c LICENSE, rade_api.c, rade_enc.c, kiss_fft.c, freedv-backend LICENSE, Opus COPYING; data/services credits). StationView: "Acknowledgements" row (heart) in More; More section converted to header/footer form; footer "FreeDV RADE by David Rowe VK5DGR and the FreeDV team. Thank you." Backup StationView-20261203c. Source email: "FreeDV for iPhone and iPad.pdf" in repo root (PLT list incl. K5WH).
+- DECISION (Sal, 2026-12-03): credits stay consistent; no "used with permission" on any one credit. Removed from cty.dat in AcknowledgementsView and the Settings > More caption (backup StationView-20261203d). Permission itself is still on record here (Decisions 2026-11-25).
+- Acknowledgements + Settings footer: **VERIFIED on iPhone 2026-12-03** (Sal: "Looks good").
+- Stale text spotted: SetupView welcome says "...and soon talk back." (transmit works now). Fix in polish pass (ask first).
+- qso.freedv.org: Version column "SkipZone Comms"; Message edits from Settings > FreeDV Reporter show up.
+- Listening On tile: tap anywhere opens the picker. **VERIFIED on iPhone 2026-12-03** (Sal: "This looks great"). Still to check: iPad popover position, Setup screen tile.
+- Settings > Headphones: shows current output; Choose headphones opens the picker; doesn't disturb a running receiver.
+- Frequencies sheet: "Type any frequency" header, blue "Use 14.236 MHz" button, keyboard-bar "Use", no wrapping of frequency at large text (note column wraps). **VERIFIED 2026-12-03**, plus HF list sorted low to high with 14.236 highlighted **VERIFIED 2026-12-03** (Sal: "Looks great").
+- Remaining checks: ALL VERIFIED 2026-12-03 (Tap to talk; qso.freedv.org Version "SkipZone Comms" + Message edits; Settings > Headphones). Commit next, then User-Guide draft, then FARGAN re-warm + tail recheck (Sal: "Lets do it" to all).
+Build status: Cmd+B clean after tap-to-talk and after the Reporter/headphones batch (only the 5 old warnings). Frequencies sheet edits: Cmd+B clean too (2026-12-03). Whole batch builds; nothing on the iPhone yet.
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.
@@ -20,7 +33,13 @@ Prompts since last update: 0 (rewrite 42, 2026-12-02: CAT timeout verified on be
    - QMX CAT timeout was 120 s; Sal set it to **Disabled** 2026-11-30 (QRP Labs: disable with VOX; also avoids clipping the EOO when an over hits the app's 2-minute timeout). **Bench PTT check VERIFIED** (keys and drops back cleanly).
    - RadioTipsView CAT timeout row now "Disabled (ours was 120 s)" + reason (backup RadioTipsView-20261130b). **VERIFIED on iPhone.**
    - **Commit pending** ("Radio tips: QMX VOX threshold/hold and CAT timeout (disabled) recorded"). First try failed: Sal's new Terminal was in ~ (not a git repository); needs `cd` into the repo first.
-   - Still to get: Mac Digirig input value (Audio MIDI Setup).
+   - **Commit 5f3cef6 DONE** (2026-12-02).
+   - Mac Digirig input value: DROPPED (Sal, 2026-12-02: "not building for the Mac, just iPhone"). Loose end (a) CLOSED.
+   - **Now on loose end (b):** FT-891 keys on app audio with VOX off.
+     - Checked 2026-12-03: menu 16-16 VOX SELECT = MIC; FUNCTION-1 VOX = **OFF**. Radio VOX RULED OUT.
+     - Leading hypothesis: the Digirig. Digirig's DR-891 model (FT-891-specific) has a built-in VOX fallback that keys PTT on RIGHT-channel audio (digirig.net DR-891 setup manual; Digirig forum). Our TX output is stereo, so the right channel would trigger it. Digirig Mobile itself is documented as RTS/CAT PTT only.
+     - **ANSWERED 2026-12-03 (Sal): it's a Digirig DR-891**, not a Digirig Mobile. Keying = DR-891's documented right-channel VOX fallback (matches every symptom; not separately proven by a left-only test). Loose end (b) effectively SOLVED.
+     - RadioTipsView FT-891 "Connection" + "Keying" rows updated for the DR-891 2026-12-03 (backup RadioTipsView-20261203). **NOT built/run yet: Sal wants to batch more changes before the next Cmd+R.** Not committed.
 1. **Settings rename work (verified 2026-11-29; committed c75e1d1 2026-11-30):**
    - Tab rename STATION → **SETTINGS** (gear icon `gearshape`), screen title "Settings".
    - **"Radio setup tips"** promoted to the TOP of Settings as a highlighted orange card (book.fill icon in an orange rounded square, bold title, caption "Settings for the QMX and FT-891, TX level, bench testing. Start here.", row background orange 12%). Old More > "Radio tips" link commented out.
@@ -67,12 +86,12 @@ Prompts since last update: 0 (rewrite 42, 2026-12-02: CAT timeout verified on be
 - USB audio 48 kHz 2 ch; no input volume control on macOS/iOS.
 - Refs: https://qrp-labs.com/qmxp/ssbbeta.html ; operation manual 1.04 https://qrp-labs.com/images/qmx/manuals/operation_1_04_003.pdf ; CAT https://qrp-labs.com/images/qmx/manuals/cat_1_04_003.pdf
 
-### Yaesu FT-891 + Digirig Mobile
+### Yaesu FT-891 + Digirig DR-891
 - Plain USB (not DATA) on 14.245.000 for the bench.
 - 11-05 SSB MIC SELECT = REAR; 16-01 HF SSB PWR = 5 W for the bench. Revert after bench work.
 - **ATT ON when it's the receiver on the bench** (front-end overload otherwise; this is what hid W6SAL).
 - Processor / noise reduction off for RADE.
-- VOX switch OFF, yet it keys whenever audio arrives (and only then). Keying source unknown; not a blocker.
+- VOX OFF (FUNCTION-1), 16-16 VOX SELECT = MIC (checked 2026-12-03), yet it keys whenever audio arrives (and only then). Radio VOX ruled out; leading hypothesis = Digirig right-channel VOX fallback (see Where We Stopped 0b).
 - Dummy load for all TX tests.
 
 ### FreeDV 2.4.1 on the Mac (reference receiver only)
@@ -133,10 +152,25 @@ stationCallsign, stationGrid, stationFrequencyMHz, stationMessage, reportingOn, 
 - Lee BX4ACP's RADE_decode (LGPL): nothing copied.
 
 ## FreeDV Reporter protocol (short)
-wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket; "40{auth}" role report, callsign, grid_square, version "SkipZone Comms 0.1", rx_only false, os, protocol_version 2; events freq_change, tx_report, message_update, rx_report. One row per callsign.
+wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket; "40{auth}" role report, callsign, grid_square, version "SkipZone Comms" (was "SkipZone Comms 0.1" until 2026-12-03), rx_only false, os, protocol_version 2; events freq_change, tx_report, message_update, rx_report. One row per callsign.
 
 ## Next Steps (first step only is required)
-1. Sal: `cd ~/Documents/Personal/Sal/programming/SkipZoneComms` then commit the Radio tips QMX changes.
+1. Tap-to-toggle PTT (item c) CODED 2026-12-03, not built yet: kPttTapToggle "pttTapToggle" (default false) in CommsCards.swift; PTTButton `tapToggle` (tap mode acts on lift: idle tap → onPress(true), other tap → onPress(false)); LiveRxView passes it; Settings > Transmit "Tap to talk" toggle + caption. pttDown/pttUp, timeout, leave-COMMS stop unchanged. Backups CommsCards/LiveRxView/StationView-20261203. **Cmd+B: builds, 0 errors** (2026-12-03). Not on the iPhone yet; not committed.
+2. Reporter RX callsign "--": Sal's qso.freedv.org screenshots (2026-12-03) show "--" is normal for any station not decoding a callsign (only JF0IUX showed one). Overwrite-by-blank-report hypothesis can only be checked on air. Moved to "recheck on air".
+3. CODED 2026-12-03 (Sal approved all four), not built yet:
+   a. Reporter.swift version "SkipZone Comms 0.1" → "SkipZone Comms" (old line commented). LogExport ADIF PROGRAMVERSION "0.1" left alone.
+   b. Settings > FreeDV Reporter: message field now LabeledContent "Message" + caption "Shows in the Message column on qso.freedv.org..." (field already existed: key stationMessage, default "SkipZone Comms (iPhone)", sends message_update on change).
+   c. CommsCards.swift: `openRoutePicker()` (@MainActor free func; one hidden AVRoutePickerView kept in the key window, presses its internal UIButton via sendActions). HYPOTHESIS: test on iPhone and iPad (iPad popover anchors at window center). HeadphonesTile: whole tile tappable (contentShape + onTapGesture), corner icon kept as fallback. Also applies to the Setup screen tile.
+   d. Settings: new "Headphones" section above Transmit: current output (icon, name, "Decoded voice plays here" / "Muted..."), "Choose headphones" button → openRoutePicker(); refreshes every 1 s; never touches the audio session.
+   Backups: CommsCards-20261203b, StationView-20261203b, Reporter-20261203b. Cmd+B clean (Sal, 2026-12-03).
+4. Frequencies sheet (CommsCards.swift FrequencySheet) CODED 2026-12-03 (Sal approved), not built yet: header "Type any frequency"; filled .borderedProminent button "Use <typed> MHz" / "Type a frequency first" (customButtonTitle); keyboard-bar "Use" button; new footer "Or tap a FreeDV calling frequency below..."; VHF footer reworded; row(): band/MHz/mode .lineLimit(1).fixedSize(), note lineLimit 2 trailing. Backup CommsCards-20261203c.
+4b. Frequencies sheet VERIFIED on iPhone 2026-12-03 (no wrapping at large text). Sal then asked: sort HF list strict low to high, highlight 14.236. CODED 2026-12-03: ForEach over freedvCallingHF.sorted by mhzTextToHz (array data unchanged); "Most used" row gets blue 12% row background + bold blue note. Backup CommsCards-20261203d. VERIFIED on iPhone 2026-12-03.
+5. After that: one Cmd+R test of the whole batch (list at top), then commit. Cmd+R done 2026-12-03; testing in progress.
+5b. **docs/User-Guide.md DRAFTED 2026-12-03** (15 sections + note from Sal; feature inventory taken from code by an Explore agent; review box at top with 3 decisions: TX level caption conflict (+6 vs 0 dB), wired headphones show Muted, hold/release wording in tap mode). Awaiting Sal's review.
+   - Session 6 UI text fixes found by the inventory (ask before changing): Setup welcome "soon talk back"; Settings Transmit caption "QMX: start at +6 dB" vs tips 0 dB; tap-mode wording (PTT alert "press and hold again", Transmit caption "Hold HOLD TO TALK", start message "release to send"); "Back to receive" shown even when RX was off; Setup "Start listening" doesn't start RX; COMMS default "tap Start" vs button "Start receiving"; Frequencies HF footer "(60 m is USB)" mixes band + sideband rule; Callsign sheet footer "Turn on callsign lookup" vs toggle "Look up names online"; privacy wording differs (Setup vs Settings); MAP "1 stations"; "can't read the radio's dial yet"; Diagnostics developer text ("Phase 0", "TX-1", hardcoded W6SAL, Mac/QMX-only prompts); ADIF PROGRAMVERSION "0.1" (kept on purpose); LiveTx comment says presence EQ default on (code is off).
+6. NEW REQUEST (Sal, 2026-12-03): a comprehensive **User guide** tile right below Radio setup tips in Settings, covering every feature and nuance. Must include: (a) note that the app is built to key the radio with VOX and has only been tested on the QRP Labs QMX mini and the Yaesu FT-891 (with Digirig DR-891); (b) a simple explanation + math of why RADE gets through better than SSB at low power. Plan (Sal OK'd 2026-12-03): finish the test checklist + commit first; draft guide text as docs/User-Guide.md for Sal's review; build the in-app screen in Session 6 after the polish pass so names/screens match.
+   - Power math (sourced, simulation-based, NOT a guarantee): David Rowe Dec 2024 ASR tests: 10% word error rate at 3 dB SNR for RADE vs 12 dB for SSB (~9 dB), plus ~5 dB PAPR advantage at equal peak power → ~13-14 dB total. 100 W / 5 W = 20x = 13 dB. So "5 W RADE ≈ 100 W SSB" is roughly supported in simulation on modeled channels. June 2024 on-air test: ~5 dB more power delivered than SSB at the same PA. Sources: https://freedv.org/david-dec-2024-testing-rade-with-automatic-speech-recognition/ ; https://freedv.org/davids-freedv-update-june-2024/ ; https://freedv.org/radio-autoencoder/
+   - Wording note: it's not "compression". Two reasons: the neural receiver recovers speech at lower SNR, and RADE's steady signal carries more average power for the same peak than SSB voice.
 
 ### Session 5: Small loose ends (one at a time, in this order)
 a. Record Sal's exact QMX VOX threshold/hold and CAT timeout, plus the Mac Digirig input value; put the numbers in Radio setup tips + RADIO SETTINGS here.
@@ -155,15 +189,16 @@ d. Optional if time: Reporter RX callsign "--"; FARGAN re-warm between overs; re
 - First on-air two-way RADE contact (better band time, more power or FT-891 on the antenna), then email Peter Marks VK3TPM for the alternative software listing.
 
 ## Open Questions (who said what)
-- Mac Digirig input value (Sal, asked, unanswered). QMX VOX values and CAT timeout answered 2026-11-30.
+- QMX VOX values and CAT timeout answered 2026-11-30. Mac Digirig input value dropped 2026-12-02 (iPhone only).
 - FT-891 keys with its VOX switch off: what's keying it?
 - Is the tail cut-off fully gone? (Likely the bench overload; recheck on air.)
 - HamQTH setup in onboarding or only Settings? (asked 2026-11-25, unanswered)
+- Xcode warnings seen 2026-12-03 (all pre-existing files, none from today's edits): LiveRx "Capture of 'rx' with non-Sendable type 'OpaquePointer' in a '@Sendable' closure"; LiveTx same for 'tx' (x2); Reporter "Result of call to 'withLock' is unused"; TxPlayback "Consider using asynchronous alternative function"; project "Update to recommended settings". Not blockers; candidates for a cleanup pass before ship (ask Sal first).
 - Lee BX4ACP collaboration; Peter's iPhone dead ends; domain/trademark; repo out of iCloud; GitHub remote ("upstream is gone"); Xcode recommended settings.
 
 ## Environment
 - Mac: Apple Silicon MacBook Pro, Xcode 27.2, iPhoneOS 27.2 SDK, FreeDV 2.4.1. iPhone 16 Pro Max "W6SAL" (iOS 27.0.1); iPad.
-- Radios: QMX mini, FT-891 + Digirig Mobile, dummy load. Headphones: AirPods Pro, Bose NC 700.
+- Radios: QMX mini, FT-891 + Digirig DR-891 (corrected 2026-12-03; earlier notes said "Digirig Mobile"), dummy load. Headphones: AirPods Pro, Bose NC 700.
 - Repo: ~/Documents/Personal/Sal/programming/SkipZoneComms (main, iCloud-synced). Last commit: c75e1d1 (Settings rename + Radio setup tips, 2026-11-30).
 
 ## Gotchas Learned

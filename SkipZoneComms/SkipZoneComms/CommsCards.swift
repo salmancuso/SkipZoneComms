@@ -274,6 +274,37 @@ func currentOutputIcon() -> String {
     }
 }
 
+// ADDED 2026-12-03 (Sal): open Apple's audio picker from code, so the whole tile (and a row in
+// Settings) can act as the button. AVRoutePickerView has no public "present" call, so this presses
+// the picker's own internal button. HYPOTHESIS until tested on the iPhone; the visible corner icon
+// stays as the fallback. One hidden picker is kept in the window and reused.
+@MainActor private var routePickerHost: AVRoutePickerView? = nil
+
+@MainActor func openRoutePicker() {
+    let window = UIApplication.shared.connectedScenes
+        .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+        .first
+    guard let window else { return }
+    if routePickerHost == nil || routePickerHost?.window == nil {
+        let p = AVRoutePickerView(frame: CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 1, height: 1))
+        p.prioritizesVideoDevices = false
+        p.tintColor = .clear
+        p.isUserInteractionEnabled = false   // never catches a stray touch; we press it from code only
+        window.addSubview(p)
+        routePickerHost = p
+    }
+    guard let p = routePickerHost, let button = firstButton(in: p) else { return }
+    button.sendActions(for: .touchUpInside)
+}
+
+@MainActor private func firstButton(in view: UIView) -> UIButton? {
+    for sub in view.subviews {
+        if let b = sub as? UIButton { return b }
+        if let b = firstButton(in: sub) { return b }
+    }
+    return nil
+}
+
 /// "LISTENING ON / Bose NC 700 / Connected". Tap anywhere to open Apple's audio picker.
 /// The safety mute itself is unchanged (LiveRxView + LiveRxBackground); this only shows it.
 struct HeadphonesTile: View {
@@ -305,6 +336,12 @@ struct HeadphonesTile: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding()
             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            // ADDED 2026-12-03 (Sal): the whole tile is a button that opens the audio picker
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .onTapGesture { openRoutePicker() }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Opens the list of headphones and speakers")
             // CHANGED 2026-11-29: a VISIBLE route picker icon in the corner (Apple's supported way to
             // open the picker). The near-invisible full-tile overlay stopped responding (Sal, 2026-11-29).
             .overlay(alignment: .topTrailing) {
@@ -326,6 +363,9 @@ struct HeadphonesTile: View {
 /// ADDED 2026-11-27 (TX-2b)
 enum PTTState { case idle, starting, transmitting, ending }
 
+/// ADDED 2026-12-03 (Sal): "Tap to talk" setting (Settings > Transmit). Off = press and hold (default).
+let kPttTapToggle = "pttTapToggle"
+
 /// Big "HOLD TO TALK" button. Shown now so the COMMS layout is final; disabled until
 /// transmit is built (Phase 2). When enabled later, press/release will key and unkey.
 struct PTTButton: View {
@@ -335,6 +375,7 @@ struct PTTButton: View {
     var state: PTTState = .idle
     var disabledReason: String = "Transmit is coming in a future update"
     var onPress: ((Bool) -> Void)? = nil      // true = pressed, false = released
+    var tapToggle: Bool = false               // ADDED 2026-12-03 (Sal): tap to start, tap again to stop
     @State private var pressed = false
 
     var body: some View {
@@ -364,21 +405,30 @@ struct PTTButton: View {
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in
+                    if tapToggle { return }           // ADDED 2026-12-03: tap mode acts on lift only
                     if !pressed { pressed = true; onPress?(true) }
                 }
                 .onEnded { _ in
+                    // ADDED 2026-12-03 (Sal): tap mode. Idle tap = key up; any other tap = stop (same as releasing).
+                    if tapToggle {
+                        onPress?(state == .idle)
+                        return
+                    }
                     pressed = false
                     onPress?(false)
                 }
         )
-        .accessibilityLabel("Hold to talk")
-        .accessibilityHint(enabled ? "Press and hold to transmit" : disabledReason)
+        // CHANGED 2026-12-03: wording follows tap mode
+        // .accessibilityLabel("Hold to talk")
+        // .accessibilityHint(enabled ? "Press and hold to transmit" : disabledReason)
+        .accessibilityLabel(tapToggle ? "Tap to talk" : "Hold to talk")
+        .accessibilityHint(enabled ? (tapToggle ? "Tap to start transmitting, tap again to stop" : "Press and hold to transmit") : disabledReason)
         .allowsHitTesting(enabled || state != .idle)
     }
 
     private var title: String {
         switch state {
-        case .idle: return "HOLD TO TALK"
+        case .idle: return tapToggle ? "TAP TO TALK" : "HOLD TO TALK"   // CHANGED 2026-12-03: tap mode
         case .starting: return "KEYING..."
         case .transmitting: return "TRANSMITTING"
         case .ending: return "SENDING ID..."
@@ -388,7 +438,7 @@ struct PTTButton: View {
     private var subtitle: String {
         if !enabled && state == .idle { return disabledReason }
         switch state {
-        case .transmitting: return "Release to send \(idCall)"
+        case .transmitting: return tapToggle ? "Tap to stop and send \(idCall)" : "Release to send \(idCall)"   // CHANGED 2026-12-03: tap mode
         case .ending: return "End of over + tail, then back to receive"
         default: return "PTT: radio VOX · ID \(idCall) at end of over"
         }
@@ -421,20 +471,37 @@ struct FrequencySheet: View {
                     Text(customHint)
                         .font(.footnote)
                         .foregroundStyle(customIsHam ? Color.secondary : Color.orange)
+                    // Button {
+                    //     useCustom()
+                    // } label: {
+                    //     Label("Use this frequency", systemImage: "checkmark.circle.fill")
+                    // }
+                    // .disabled(customHz == nil)
+                    // CHANGED 2026-12-03 (Sal): a real filled button that names the number
                     Button {
                         useCustom()
                     } label: {
-                        Label("Use this frequency", systemImage: "checkmark.circle.fill")
+                        Text(customButtonTitle)
+                            .bold()
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(.borderedProminent)
                     .disabled(customHz == nil)
                 } header: {
-                    Text("Your frequency")
+                    // Text("Your frequency")
+                    Text("Type any frequency")   // CHANGED 2026-12-03 (Sal)
                 } footer: {
-                    Text("Type the frequency your radio shows. The calling frequencies below are common meeting spots, not rules; use any frequency your license allows.")
+                    // Text("Type the frequency your radio shows. The calling frequencies below are common meeting spots, not rules; use any frequency your license allows.")
+                    Text("Or tap a FreeDV calling frequency below. They're common meeting spots, not rules; use any frequency your license allows.")   // CHANGED 2026-12-03 (Sal)
                 }
 
                 Section {
-                    ForEach(freedvCallingHF) { row($0) }
+                    // ForEach(freedvCallingHF) { row($0) }
+                    // CHANGED 2026-12-03 (Sal): strict low to high by frequency (the list data is unchanged)
+                    ForEach(freedvCallingHF.sorted { (mhzTextToHz($0.mhz) ?? 0) < (mhzTextToHz($1.mhz) ?? 0) }) { q in
+                        row(q)
+                            .listRowBackground(q.note == "Most used" ? Color.blue.opacity(0.12) : nil)   // ADDED 2026-12-03 (Sal): highlight 14.236
+                    }
                 } header: {
                     Text("FreeDV calling frequencies (HF)")
                 } footer: {
@@ -445,7 +512,8 @@ struct FrequencySheet: View {
                 } header: {
                     Text("VHF / UHF calling (US band plan)")
                 } footer: {
-                    Text("RADE needs SSB, so FM calling channels are shown for reference only. For any other frequency, type it in Your frequency above or in Settings.")
+                    // CHANGED 2026-12-03: header above is now "Type any frequency"
+                    Text("RADE needs SSB, so FM calling channels are shown for reference only. For any other frequency, type it at the top of this list or in Settings.")
                 }
             }
             .navigationTitle("Frequencies")
@@ -456,6 +524,9 @@ struct FrequencySheet: View {
                 }
                 // ADDED 2026-11-25: the number pad has no return key
                 ToolbarItemGroup(placement: .keyboard) {
+                    // ADDED 2026-12-03 (Sal): "Use" right on the keyboard bar (the keyboard can hide the main button)
+                    Button("Use") { useCustom() }
+                        .disabled(customHz == nil)
                     Spacer()
                     Button("Done") { typing = false }.bold()
                 }
@@ -486,6 +557,13 @@ struct FrequencySheet: View {
         return "Not inside a ham band this app knows (160 m to 70 cm). Double-check the number."
     }
 
+    /// ADDED 2026-12-03 (Sal): "Use 14.236 MHz" as you type; "Type a frequency first" when empty/invalid.
+    private var customButtonTitle: String {
+        guard customHz != nil else { return "Type a frequency first" }
+        let text = customMHz.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
+        return "Use \(text) MHz"
+    }
+
     private func useCustom() {
         guard let hz = customHz else { return }
         let text = customMHz.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
@@ -500,12 +578,25 @@ struct FrequencySheet: View {
             choose(q)
         } label: {
             HStack(spacing: 10) {
-                Text(q.band).bold().frame(width: 58, alignment: .leading)
+                // CHANGED 2026-12-03 (Sal): band, frequency and sideband never wrap (large text sizes);
+                // the note on the right wraps instead. Old lines:
+                // Text(q.band).bold().frame(width: 58, alignment: .leading)
+                // Text(q.mhz).font(.body.monospacedDigit()).bold()
+                // Text(q.mode).foregroundStyle(.secondary)
+                Text(q.band).bold().frame(minWidth: 58, alignment: .leading)
+                    .lineLimit(1).fixedSize()
                 Text(q.mhz).font(.body.monospacedDigit()).bold()
+                    .lineLimit(1).fixedSize()
                 Text(q.mode).foregroundStyle(.secondary)
-                Spacer()
+                    .lineLimit(1).fixedSize()
+                Spacer(minLength: 4)
                 if !q.note.isEmpty {
-                    Text(q.note).font(.caption).foregroundStyle(.secondary)
+                    // Text(q.note).font(.caption).foregroundStyle(.secondary)
+                    // CHANGED 2026-12-03 (Sal): "Most used" in bold blue so 14.236 stands out
+                    Text(q.note).font(q.note == "Most used" ? .caption.bold() : .caption)
+                        .foregroundStyle(q.note == "Most used" ? Color.blue : Color.secondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.trailing)   // CHANGED 2026-12-03: this column wraps
                 }
                 if isCurrent(q) {
                     Image(systemName: "checkmark").foregroundStyle(.blue)

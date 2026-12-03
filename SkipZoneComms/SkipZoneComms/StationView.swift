@@ -55,6 +55,7 @@ struct StationView: View {
     @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0       // ADDED 2026-11-27: TX audio level (dB)
     @AppStorage(kMicAgcOn) private var micAgcOn = true              // ADDED 2026-11-29: mic AGC + limiter
     @AppStorage(kMicPresenceOn) private var micPresenceOn = false   // ADDED 2026-11-29: voice presence EQ (default OFF after Sal's test)
+    @AppStorage(kPttTapToggle) private var pttTapToggle = false     // ADDED 2026-12-03 (Sal): tap to talk (default: press and hold)
     // ADDED 2026-11-25 (D7b): callsign lookup settings (password lives in the Keychain, not here)
     @AppStorage(kCallsignLookupOn) private var lookupOn = true
     @AppStorage(kHamQTHUsername) private var hamqthUser = ""
@@ -67,6 +68,10 @@ struct StationView: View {
     @State private var gpsNote = ""
     @State private var shared = ReporterShared()
     @FocusState private var keyboardUp: Bool   // ADDED 2026-11-25: lets the Done button close the keyboard
+    // ADDED 2026-12-03 (Sal): Headphones section shows the current speech output
+    @State private var hpName = ""
+    @State private var hpIcon = "speaker.wave.2.fill"
+    @State private var hpOK = true
 
     var body: some View {
         NavigationStack {
@@ -135,9 +140,46 @@ struct StationView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
+                // ADDED 2026-12-03 (Sal): choose Bluetooth / wired headphones here too (same picker as COMMS).
+                // Settings never changes the audio session itself, so a running receiver isn't disturbed.
+                Section {
+                    HStack(spacing: 10) {
+                        Image(systemName: hpIcon)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(hpName.isEmpty ? "--" : hpName)
+                            Text(hpOK ? "Decoded voice plays here" : "Muted: output is the radio. Choose headphones.")
+                                .font(.caption)
+                                .foregroundStyle(hpOK ? Color.secondary : Color.orange)
+                        }
+                    }
+                    Button {
+                        openRoutePicker()
+                    } label: {
+                        Label("Choose headphones", systemImage: "airplayaudio")
+                    }
+                } header: {
+                    Text("Headphones")
+                } footer: {
+                    Text("Bluetooth headphones must be paired in the iPhone's Settings app first. You can also tap the Listening On tile on COMMS.")
+                }
+                .task {
+                    while !Task.isCancelled {   // keep the name current if the route changes
+                        let check = speechOutputCheck()
+                        hpName = check.name
+                        hpOK = check.ok
+                        hpIcon = currentOutputIcon()
+                        try? await Task.sleep(for: .seconds(1))
+                    }
+                }
+
                 // ADDED 2026-11-25 (D5): transmit settings placeholder (Phase 2 fills this in)
                 Section("Transmit") {
                     LabeledContent("PTT method", value: "Radio VOX")
+                    // ADDED 2026-12-03 (Sal): tap to talk for long overs
+                    Toggle("Tap to talk", isOn: $pttTapToggle)
+                    Text("Off: press and hold to talk. On: tap once to transmit, tap again to stop. Good for long overs. The 2-minute limit still applies.")
+                        .font(.caption).foregroundStyle(.secondary)
                     // ADDED 2026-11-27 (Sal): TX audio level, like SkipJS8's TX level setting
                     HStack {
                         Text("TX audio level")
@@ -179,7 +221,14 @@ struct StationView: View {
                 }
 
                 Section("FreeDV Reporter") {
-                    TextField("Status message", text: $message)
+                    // TextField("Status message", text: $message)
+                    // CHANGED 2026-12-03 (Sal): labeled so it's clear this is editable and where it shows
+                    LabeledContent("Message") {
+                        TextField("Your message", text: $message)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    Text("Shows in the Message column on qso.freedv.org, e.g. your name and town.")
+                        .font(.caption).foregroundStyle(.secondary)
                     Toggle("Report to qso.freedv.org", isOn: $reportingOn)
                         .disabled(!canReport && !reportingOn)
                     HStack {
@@ -221,7 +270,8 @@ struct StationView: View {
                 }
 
                 // ADDED 2026-11-25 (D3): the old Tests tab lives here now
-                Section("More") {
+                // Section("More") {
+                Section {   // CHANGED 2026-12-03: header/footer form so the thank-you line can sit below
                     // MOVED 2026-11-29 (Sal): Radio setup tips now sit at the top of Settings.
                     // NavigationLink { RadioTipsView() } label: { Label("Radio tips", systemImage: "lightbulb") }
                     NavigationLink {
@@ -232,8 +282,16 @@ struct StationView: View {
                     }
                     Text("Opening Diagnostics stops receive on COMMS.")   // ADDED 2026-11-25 (D4a)
                         .font(.caption).foregroundStyle(.secondary)
+                    // ADDED 2026-12-03 (Sal): thanks to the FreeDV team + open-source notices
+                    NavigationLink {
+                        AcknowledgementsView()
+                    } label: {
+                        Label("Acknowledgements", systemImage: "heart")
+                    }
                     // ADDED 2026-11-25 (D7a): credit for the bundled country data
-                    Text("Country data: cty.dat, Amateur Radio Country Files by Jim Reisert, AD1C (country-files.com), used with permission.")
+                    // Text("Country data: cty.dat, Amateur Radio Country Files by Jim Reisert, AD1C (country-files.com), used with permission.")
+                    // CHANGED 2026-12-03 (Sal): no "used with permission", consistent with the other credits
+                    Text("Country data: cty.dat, Amateur Radio Country Files by Jim Reisert, AD1C (country-files.com).")
                         .font(.caption).foregroundStyle(.secondary)
                     // ADDED 2026-11-25 (setup): bring back the first-run setup
                     Button {
@@ -241,6 +299,13 @@ struct StationView: View {
                     } label: {
                         Label("Run setup again", systemImage: "arrow.counterclockwise")
                     }
+                } header: {
+                    Text("More")
+                } footer: {
+                    // ADDED 2026-12-03 (Sal): one-line thank-you at the very bottom of Settings
+                    Text("FreeDV RADE by David Rowe VK5DGR and the FreeDV team. Thank you.")
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 8)
                 }
             }
             .navigationTitle("Settings")   // CHANGED 2026-11-29 (Sal): was "Station"

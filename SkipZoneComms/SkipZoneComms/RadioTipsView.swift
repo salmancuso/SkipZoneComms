@@ -71,7 +71,8 @@ struct RadioTipsView: View {
             }
 
             Section {
-                setting("Connection", "Digirig Mobile: USB-C to the iPhone, radio cable to the FT-891's rear DATA jack",
+                // CHANGED 2026-12-03 (Sal): ours is a Digirig DR-891, not a Digirig Mobile
+                setting("Connection", "Digirig DR-891: plugs into the FT-891's rear DATA jack, USB-C to the iPhone",
                         "The Digirig is the sound card between the iPhone and the radio.", .both)
                 setting("Mode", "USB   (not DATA)",
                         "Plain USB keeps the dial frequency honest. FT8 setups use DATA mode with OTHER DISP/SHIFT 1500; those settings don't apply to RADE. Use LSB below 10 MHz.", .both)
@@ -79,8 +80,9 @@ struct RadioTipsView: View {
                         "Takes SSB transmit audio from the Digirig. Set it back to MIC to use the hand mic.", .tx)
                 setting("Menu 16-01 HF SSB PWR", "5 W on the bench",
                         "Start low on a dummy load. Raise it for on-air use, and set it back to your normal power afterwards.", .tx)
-                setting("Keying", "Keys on the app's audio",
-                        "Ours transmitted whenever the app sent audio, even with the FT-891's VOX switch off (likely the Digirig cable or a data-port setting). It never sat in transmit while the app was idle. Check yours the same way.", .tx)
+                // CHANGED 2026-12-03 (Sal): keying source found (DR-891 right-channel VOX fallback)
+                setting("Keying", "The DR-891 keys it",
+                        "The DR-891 transmits whenever it hears audio on the right channel (its built-in VOX fallback), so no CAT or radio VOX is needed. Leave the FT-891's own VOX off.", .tx)
                 setting("Speech processor / noise reduction", "Off",
                         "Keep RADE's audio clean.", .both)
                 setting("SkipZone Comms TX audio level", "0 dB",

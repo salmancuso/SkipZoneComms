@@ -43,6 +43,7 @@ struct LiveRxView: View {
     @State private var txReminderShown = false                  // once per app session
     @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0
     @AppStorage(kLicenseMode) private var licenseMode = ""
+    @AppStorage(kPttTapToggle) private var pttTapToggle = false   // ADDED 2026-12-03 (Sal): tap to talk
     @State private var micMeter: (inDb: Float, outDb: Float, peakDb: Float, gainDb: Float) = (-100, -100, -100, 0)   // ADDED 2026-11-29
     @AppStorage("commsDetailsOpen") private var detailsOpen = false   // ADDED 2026-11-25 (D4d)
     @AppStorage("commsAudioOpen") private var audioOpen = false       // ADDED 2026-11-25 (D4d)
@@ -108,7 +109,8 @@ struct LiveRxView: View {
                 // CHANGED 2026-11-27 (TX-2b): live PTT
                 PTTButton(callsign: myCallsign, enabled: pttEnabled, state: pttState,
                           disabledReason: pttDisabledReason,
-                          onPress: { down in down ? pttDown() : pttUp() })
+                          onPress: { down in down ? pttDown() : pttUp() },
+                          tapToggle: pttTapToggle)   // ADDED 2026-12-03 (Sal): tap to talk
 
                 // ADDED 2026-11-29: mic level readout while transmitting
                 if pttState == .transmitting {
