@@ -1,8 +1,8 @@
 # SkipZone Comms handoff.md
-Session: 5 WRAPPED (2026-11-30 to 2026-12-03, "Small loose ends" chat). Next chat = Session 6.
-Date: 2026-12-03 (rewrite 53; previous version saved as backup/handoff-20261203-before-rewrite53.md)
-Phase: 2 (Transmit) DONE on the bench. Session 6 work started in the Session 5 chat (text-fix pass).
-Prompts since last update: 0 (rewrite 53, 2026-12-03: Cmd+R test in progress. VERIFIED: Settings > Transmit captions (both modes), Setup welcome + "Finish setup". Sal "Don't see that" on COMMS first message / Frequencies footer check; clarifying. Note: the COMMS message is the last line at the very bottom of COMMS (below Audio) and only shows the start text until something else sets it.)
+Session: 5 (2026-11-30 to 2026-12-03, "Small loose ends" chat; Session 6 step 1 also done in this chat). Next chat = Session 6, starting at step 2.
+Date: 2026-12-03 (rewrite 55; previous version saved as backup/handoff-20261203-before-rewrite55.md)
+Phase: 2 (Transmit) DONE on the bench. Session 6 step 1 (text-fix pass) DONE and committed (7ea065b). **First push to GitHub DONE 2026-12-03** (main → origin/main, github.com:salmancuso/SkipZoneComms, through 7ea065b).
+Prompts since last update: 0 (rewrite 55, 2026-12-03: GitHub push fixed)
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.
@@ -13,17 +13,19 @@ Prompts since last update: 0 (rewrite 53, 2026-12-03: Cmd+R test in progress. VE
 - Dated backups (cp -n, check the name is free) before editing important files. Swift backups: SkipZoneComms/backup/. C helper backups: Spikes/backup/. Handoff/doc backups: backup/.
 
 ## Where We Stopped (pick up here) [2026-12-03]
+**NOW: Session 6 step 1 (text-fix pass) is DONE: verified on iPhone and COMMITTED 7ea065b (2026-12-03). Next = Session 6 step 2 (User guide screen). Working tree clean except this handoff rewrite.**
+**GitHub (2026-12-03):** commits had never been pushed (branch showed "[origin/main: gone]"). Sal ran `git push -u origin main`: first try "Connection to github.com closed by remote host" (repo was 476 loose objects, 0 packs, 3.88 MiB, iCloud-synced); second try succeeded (1.59 MiB, new branch main). From now on: after every commit, `git push`. First step next time: commit + push this handoff rewrite.
+History of the pass (for reference):
 0. DONE: wrap-up commit 0c635e8 (2026-12-03). Sal then chose to keep going in this chat ("Lets finish this one buddy").
-0b. **Text-fix group 1 CODED 2026-12-03 (decided items), not built yet:** Settings > Transmit TX caption → "Start at 0 dB on a dummy load and keep the ALC barely moving. That worked on both the QMX and the FT-891."; Transmit footer caption follows mode (tap: "Tap TAP TO TALK on COMMS to transmit, and tap again to stop..."); PTT first-press alert ends "Then tap again." / "Then press and hold again." by mode; LiveTx start message now neutral "Talk now; your callsign goes out when you stop." Backups LiveRxView-20261203b, LiveTx-20261203, StationView-20261203e. **Cmd+B clean.**
+0b. **Text-fix group 1 (decided items):** Settings > Transmit TX caption → "Start at 0 dB on a dummy load and keep the ALC barely moving. That worked on both the QMX and the FT-891."; Transmit footer caption follows mode (tap: "Tap TAP TO TALK on COMMS to transmit, and tap again to stop..."); PTT first-press alert ends "Then tap again." / "Then press and hold again." by mode; LiveTx start message now neutral "Talk now; your callsign goes out when you stop." Backups LiveRxView-20261203b, LiveTx-20261203, StationView-20261203e. **Cmd+B clean.**
 0c. **Text-fix group 2 CODED 2026-12-03 (Sal: "Yes, looks good"), not built yet:** (a) Setup welcome "...and talk back."; (b) Setup last button "Finish setup"; (c) COMMS first message "...then tap Start receiving."; (d) after an over, " Back to receive." only when resumeRxAfterTx; (e) Frequencies HF footer "FreeDV uses LSB below 10 MHz and USB above. The channels near 5.3 MHz use USB. Set your radio to match."; (f) Callsign sheet default footer names "Look up names online in Settings > Callsign lookup" + HamQTH hint; (g) Settings Reporter privacy line "the stations you hear"; (h) MAP "1 station shown" singular; (i) "can't read the radio's dial" (no "yet"); (j) presence EQ comments say default OFF. Backups CallsignInfoView-20261203, CommsCards-20261203e, LiveRxView-20261203c, LiveTx-20261203b, MapView-20261203, SetupView-20261203, StationView-20261203f.
    Group 2: **Cmd+B clean** (2026-12-03).
 0d. **Text-fix group 3 CODED 2026-12-03 (Sal: "yes"), DecodeTestView.swift only:** subtitle "Diagnostics" + caption "Tools for checking the decoder and transmitter. Use a dummy load for anything that transmits."; share label "...in FreeDV on a computer"; card title "Play a test signal to the radio"; card text "Radio in SSB mode, transmit audio from USB, VOX on."; checklist "...FreeDV Reporter off in any other app using your callsign."; done note uses myCallsign (no hardcoded W6SAL, no Mac); tone note "The radio should have stayed keyed for the full 10 s." Backup DecodeTestView-20261203. NOT done (Sal deferred): test-transmit buttons don't check callsign/setup like PTT (they do refuse if output isn't the radio).
    Group 3: **Cmd+B clean** (2026-12-03).
-0f. **Cmd+R test VERIFIED 2026-12-03:** Transmit captions (both modes), Setup welcome + "Finish setup", COMMS first message (bottom line, below Audio), Frequencies HF footer, Diagnostics header + "Play a test signal to the radio" card. MAP singular not testable on demand (one-line change, accepted). Commit next.
+0f. **Cmd+R test VERIFIED 2026-12-03:** Transmit captions (both modes), Setup welcome + "Finish setup", COMMS first message (bottom line, below Audio), Frequencies HF footer, Diagnostics header + "Play a test signal to the radio" card. MAP singular not testable on demand (one-line change, accepted). **COMMITTED 7ea065b.**
    - Session 6 visual note (from Sal's screenshot): PTT subtitle "PTT: radio VOX · ID W6SAL at end of over" wraps to 2 lines.
-0e. (was) Next: one Cmd+R test of groups 1-3 (Settings > Transmit captions in both PTT modes; first-press alert; Setup welcome + "Finish setup"; COMMS first message; Frequencies footer; MAP status; Diagnostics header/card), then commit.
-1. Then start **Session 6, step 1: the text-fix pass** (one batch, one Cmd+R test, one commit). Ask Sal before changing each group; list below under "Session 6".
-2. Bring screenshots of every screen for the aesthetics pass (COMMS idle / receiving / transmitting, MAP, LOG, SETTINGS, Radio setup tips, Acknowledgements, Setup flow).
+1. Next: **Session 6 step 2: User guide screen** (ask before coding; propose layout first).
+2. Then step 3, visual + flow pass: bring screenshots of every screen (COMMS idle / receiving / transmitting, MAP, LOG, SETTINGS, Radio setup tips, Acknowledgements, Setup flow).
 
 ## Session 5 summary (2026-11-30 to 2026-12-03)
 Commits: c75e1d1 (Settings rename + Radio setup tips at top), 5f3cef6 (QMX VOX + CAT timeout in tips), 34003e1 (DR-891 tips, tap to talk, headphones tile + Settings, Reporter version/message, Frequencies sheet, Acknowledgements, user guide draft).
@@ -44,7 +46,7 @@ Commits: c75e1d1 (Settings rename + Radio setup tips at top), 5f3cef6 (QMX VOX +
 ## Session 6: Front end polish + getting ready to ship
 Sal's definition of polish (2026-11-29): "it looks slick, has intuitive flow and people feel empowered to use it."
 
-### Step 1: text-fix pass (found by the Session 5 code inventory; ask Sal before changing)
+### Step 1: text-fix pass: DONE 2026-12-03, commit 7ea065b (all items below fixed except the two noted "kept")
 - Settings > Transmit caption "QMX: start at +6 dB..." → "Start at 0 dB on a dummy load and keep the ALC barely moving." (DECIDED 2026-12-03)
 - Tap-mode wording follows the mode (DECIDED 2026-12-03): PTT first-press alert ("...Then press and hold again."), Transmit caption ("Hold HOLD TO TALK on COMMS to transmit."), start message ("Talk now; release to send your callsign.").
 - Setup welcome: "...and soon talk back." (transmit works now).
@@ -165,7 +167,7 @@ wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket; "40{auth}" role repor
 - Xcode warnings (pre-existing): LiveRx/LiveTx "Capture of 'rx'/'tx' with non-Sendable type 'OpaquePointer' in a '@Sendable' closure"; Reporter "Result of call to 'withLock' is unused"; TxPlayback "Consider using asynchronous alternative function"; project "Update to recommended settings". Cleanup before ship (ask first).
 - Reporter message sends on every keystroke; consider sending on submit/after a pause (not raised by Sal; ask).
 - Walter Holmes K5WH's PLT role is inferred from the PLT email list (Sal OK'd the wording on the Acknowledgements screen).
-- Lee BX4ACP collaboration; Peter's iPhone dead ends; domain/trademark; repo out of iCloud; GitHub remote ("upstream is gone").
+- Lee BX4ACP collaboration; Peter's iPhone dead ends; domain/trademark; repo out of iCloud (still recommended: iCloud slowed the first push). GitHub remote: RESOLVED 2026-12-03 (pushed; main tracks origin/main).
 
 ## Environment
 - Mac: Apple Silicon MacBook Pro, Xcode 27.2, iPhoneOS 27.2 SDK, FreeDV 2.4.1. iPhone 16 Pro Max "W6SAL" (iOS 27.0.1); iPad.
@@ -179,6 +181,7 @@ wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket; "40{auth}" role repor
 - Know the exact interface model: a Digirig DR-891 keys on right-channel audio by itself; a Digirig Mobile does not.
 - Cmd+B only builds; Cmd+R installs and relaunches on the iPhone.
 - New Terminal windows open in ~ ("not a git repository"): always `cd` into the repo before git commands.
+- `git commit` is local only; `git push` sends it to GitHub. Do both. If a push dies with "Connection to github.com closed by remote host" (iCloud-synced repo, loose objects), just run `git push` again; `git gc` packs objects if it keeps happening.
 - Stale .git/index.lock: if it's old and 0 bytes and no git is running, `rm .git/index.lock` and retry. Claude uses read-only `git --no-optional-locks status/log` only; Sal runs all writes.
 - Some vendor/ and Spikes/ files are iCloud placeholders in Claude's shell ("Resource deadlock avoided"); read them with the Read tool instead.
 - A locked screen suspends the app; keep the screen awake while transmitting/testing.
