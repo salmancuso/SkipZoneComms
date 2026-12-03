@@ -7,10 +7,10 @@ FreeDV RADE digital voice for iPhone and iPad.
 
 > **DRAFT for Sal's review (2026-12-03).** Not in the app yet; it becomes the in-app "User guide" screen in Session 6, after the polish pass, so screen names and steps match what ships.
 >
-> Decisions this draft needs from Sal:
-> 1. **TX audio level advice conflicts in the app today.** Settings > Transmit says "QMX: start at +6 dB"; Radio setup tips says 0 dB worked on both radios. This guide says **start at 0 dB** (what the bench proved). Fix the Settings caption to match?
-> 2. **Wired headphones show "Muted".** The safety mute treats any wired, USB or line-out output as "might be the radio", so USB-C wired headphones are muted too. This guide tells people to use Bluetooth headphones or the iPhone speaker. Keep that rule, or look for a way to tell headphones apart from a radio?
-> 3. A few labels still say "hold/release" when Tap to talk is on (the first-press alert, the Transmit caption, the "Talk now; release to send your callsign" message). Listed under Session 6 fixes in handoff.md.
+> Decisions (Sal, 2026-12-03):
+> 1. **TX audio level: start at 0 dB.** The Settings > Transmit caption ("QMX: start at +6 dB") will be changed to match in Session 6.
+> 2. **Wired headphones stay "Muted".** The safety rule stays; this guide tells people to use Bluetooth headphones or the iPhone speaker.
+> 3. **Tap-mode wording will follow the mode** (Session 6 text fix).
 
 ---
 
