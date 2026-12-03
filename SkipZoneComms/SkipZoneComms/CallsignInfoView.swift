@@ -104,7 +104,9 @@ struct CallsignInfoView: View {
         switch info?.source {
         case "HamQTH": return "Name and location: data provided by HamQTH.com. Country: cty.dat by AD1C."
         case "callook": return "Name and location: callook.info (FCC license data). Country: cty.dat by AD1C."
-        default: return "No online details yet. Country from cty.dat by AD1C. Turn on callsign lookup in Settings for names and locations."
+        // default: return "No online details yet. Country from cty.dat by AD1C. Turn on callsign lookup in Settings for names and locations."
+        // CHANGED 2026-12-03 (Sal): matches the real toggle name; covers the no-HamQTH-login case
+        default: return "No online details yet. Country from cty.dat by AD1C. For names and locations, turn on Look up names online in Settings > Callsign lookup. Outside the US, add a free HamQTH login."
         }
     }
 }

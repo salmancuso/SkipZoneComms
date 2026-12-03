@@ -19,7 +19,8 @@ struct LiveRxView: View {
     @State private var outputName = ""                       // ADDED 2026-11-25 (D4c)
     @State private var outputIcon = "speaker.wave.2.fill"    // ADDED 2026-11-25 (D4c)
     @State private var isStarting = false
-    @State private var message = "Plug in the radio, choose your headphones, then tap Start."
+    // @State private var message = "Plug in the radio, choose your headphones, then tap Start."
+    @State private var message = "Plug in the radio, choose your headphones, then tap Start receiving."   // CHANGED 2026-12-03 (Sal): matches the button
 
     // ADDED 2026-11-25: audio settings, remembered between launches (dB).
     @AppStorage("inputTrimDb") private var inputTrimDb: Double = 0
@@ -171,7 +172,9 @@ struct LiveRxView: View {
             Button("Done, let me transmit") { txReminderShown = true }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Silent mode on, Do Not Disturb on, keyboard clicks off. Anything the iPhone plays can go out over the air. Then press and hold again.")
+            // Text("Silent mode on, Do Not Disturb on, keyboard clicks off. Anything the iPhone plays can go out over the air. Then press and hold again.")
+            // CHANGED 2026-12-03 (Sal): wording follows hold / tap mode
+            Text("Silent mode on, Do Not Disturb on, keyboard clicks off. Anything the iPhone plays can go out over the air. Then \(pttTapToggle ? "tap" : "press and hold") again.")
         }
         // ADDED 2026-11-27 (TX-2b): never keep transmitting after leaving COMMS
         .onDisappear {
@@ -563,7 +566,10 @@ struct LiveRxView: View {
         Task {
             await endLiveTx(t)                  // End of Over with callsign + 1 s tail, played out
             reporterSetTransmitting(false)
-            message = reason.isEmpty ? "Over sent with \(myCallsign.uppercased()). Back to receive." : reason
+            // message = reason.isEmpty ? "Over sent with \(myCallsign.uppercased()). Back to receive." : reason
+            // CHANGED 2026-12-03 (Sal): only say "Back to receive." when receive actually comes back on
+            let backToRx = resumeRxAfterTx ? " Back to receive." : ""
+            message = reason.isEmpty ? "Over sent with \(myCallsign.uppercased()).\(backToRx)" : reason
             pttState = .idle
             await resumeReceiveAfterTx()
         }

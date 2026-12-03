@@ -194,6 +194,7 @@ private func lookupHamQTH(_ call: String, retried: Bool = false) async -> Callsi
     guard let search = xmlTag("search", in: xml) else { return nil }
     var info = CallsignInfo(callsign: call, source: "HamQTH")
     let nick = xmlTag("nick", in: search) ?? ""
+    
     info.name = nick.isEmpty ? (xmlTag("adr_name", in: search) ?? "") : nick
     let qth = xmlTag("qth", in: search) ?? xmlTag("adr_city", in: search) ?? ""
     let state = xmlTag("us_state", in: search) ?? ""

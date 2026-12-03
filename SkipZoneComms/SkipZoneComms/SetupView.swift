@@ -120,7 +120,8 @@ struct SetupView: View {
             Button {
                 next()
             } label: {
-                Text(step == lastStep ? "Start listening" : "Next")
+                // Text(step == lastStep ? "Start listening" : "Next")
+                Text(step == lastStep ? "Finish setup" : "Next")   // CHANGED 2026-12-03 (Sal): it closes setup; it doesn't start receive
                     .bold()
                     .frame(maxWidth: .infinity)
             }
@@ -155,7 +156,9 @@ struct SetupView: View {
                 .padding(.top, 24)
             Text("SkipZone Comms").font(.largeTitle).bold()
             Text("Talk through the skip zone.").font(.title3).foregroundStyle(.orange)
-            Text("FreeDV RADE digital voice on your iPhone. Plug in your HF radio, listen to RADE stations around the world, and soon talk back.")
+            // Text("FreeDV RADE digital voice on your iPhone. Plug in your HF radio, listen to RADE stations around the world, and soon talk back.")
+            // CHANGED 2026-12-03 (Sal): transmit works now
+            Text("FreeDV RADE digital voice on your iPhone. Plug in your HF radio, listen to RADE stations around the world, and talk back.")
             Text("Setup takes about 3 minutes.").foregroundStyle(.secondary)
             Text("FreeDV RADE compatible. Free, no ads.").font(.footnote).foregroundStyle(.secondary)
         }

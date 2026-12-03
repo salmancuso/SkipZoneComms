@@ -1,8 +1,8 @@
 # SkipZone Comms handoff.md
 Session: 5 WRAPPED (2026-11-30 to 2026-12-03, "Small loose ends" chat). Next chat = Session 6.
-Date: 2026-12-03 (rewrite 50, full consolidation at wrap-up; previous version saved as backup/handoff-20261203-before-rewrite50.md)
-Phase: 2 (Transmit) DONE on the bench. Session 6 = front end polish + getting ready to ship.
-Prompts since last update: 0 (rewrite 50, 2026-12-03: Session 5 wrap-up)
+Date: 2026-12-03 (rewrite 53; previous version saved as backup/handoff-20261203-before-rewrite53.md)
+Phase: 2 (Transmit) DONE on the bench. Session 6 work started in the Session 5 chat (text-fix pass).
+Prompts since last update: 0 (rewrite 53, 2026-12-03: Cmd+R test in progress. VERIFIED: Settings > Transmit captions (both modes), Setup welcome + "Finish setup". Sal "Don't see that" on COMMS first message / Frequencies footer check; clarifying. Note: the COMMS message is the last line at the very bottom of COMMS (below Audio) and only shows the start text until something else sets it.)
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.
@@ -13,7 +13,15 @@ Prompts since last update: 0 (rewrite 50, 2026-12-03: Session 5 wrap-up)
 - Dated backups (cp -n, check the name is free) before editing important files. Swift backups: SkipZoneComms/backup/. C helper backups: Spikes/backup/. Handoff/doc backups: backup/.
 
 ## Where We Stopped (pick up here) [2026-12-03]
-0. **Uncommitted at wrap-up:** docs/User-Guide.md (review box updated with Sal's 3 decisions), handoff.md (this rewrite), backup/handoff-20261203-before-rewrite49.md and -rewrite50.md. First step next chat: commit them, e.g. `cd ~/Documents/Personal/Sal/programming/SkipZoneComms && git add -A && git commit -m "Session 5 wrap-up: handoff rewrite 50, user guide decisions"`.
+0. DONE: wrap-up commit 0c635e8 (2026-12-03). Sal then chose to keep going in this chat ("Lets finish this one buddy").
+0b. **Text-fix group 1 CODED 2026-12-03 (decided items), not built yet:** Settings > Transmit TX caption → "Start at 0 dB on a dummy load and keep the ALC barely moving. That worked on both the QMX and the FT-891."; Transmit footer caption follows mode (tap: "Tap TAP TO TALK on COMMS to transmit, and tap again to stop..."); PTT first-press alert ends "Then tap again." / "Then press and hold again." by mode; LiveTx start message now neutral "Talk now; your callsign goes out when you stop." Backups LiveRxView-20261203b, LiveTx-20261203, StationView-20261203e. **Cmd+B clean.**
+0c. **Text-fix group 2 CODED 2026-12-03 (Sal: "Yes, looks good"), not built yet:** (a) Setup welcome "...and talk back."; (b) Setup last button "Finish setup"; (c) COMMS first message "...then tap Start receiving."; (d) after an over, " Back to receive." only when resumeRxAfterTx; (e) Frequencies HF footer "FreeDV uses LSB below 10 MHz and USB above. The channels near 5.3 MHz use USB. Set your radio to match."; (f) Callsign sheet default footer names "Look up names online in Settings > Callsign lookup" + HamQTH hint; (g) Settings Reporter privacy line "the stations you hear"; (h) MAP "1 station shown" singular; (i) "can't read the radio's dial" (no "yet"); (j) presence EQ comments say default OFF. Backups CallsignInfoView-20261203, CommsCards-20261203e, LiveRxView-20261203c, LiveTx-20261203b, MapView-20261203, SetupView-20261203, StationView-20261203f.
+   Group 2: **Cmd+B clean** (2026-12-03).
+0d. **Text-fix group 3 CODED 2026-12-03 (Sal: "yes"), DecodeTestView.swift only:** subtitle "Diagnostics" + caption "Tools for checking the decoder and transmitter. Use a dummy load for anything that transmits."; share label "...in FreeDV on a computer"; card title "Play a test signal to the radio"; card text "Radio in SSB mode, transmit audio from USB, VOX on."; checklist "...FreeDV Reporter off in any other app using your callsign."; done note uses myCallsign (no hardcoded W6SAL, no Mac); tone note "The radio should have stayed keyed for the full 10 s." Backup DecodeTestView-20261203. NOT done (Sal deferred): test-transmit buttons don't check callsign/setup like PTT (they do refuse if output isn't the radio).
+   Group 3: **Cmd+B clean** (2026-12-03).
+0f. **Cmd+R test VERIFIED 2026-12-03:** Transmit captions (both modes), Setup welcome + "Finish setup", COMMS first message (bottom line, below Audio), Frequencies HF footer, Diagnostics header + "Play a test signal to the radio" card. MAP singular not testable on demand (one-line change, accepted). Commit next.
+   - Session 6 visual note (from Sal's screenshot): PTT subtitle "PTT: radio VOX · ID W6SAL at end of over" wraps to 2 lines.
+0e. (was) Next: one Cmd+R test of groups 1-3 (Settings > Transmit captions in both PTT modes; first-press alert; Setup welcome + "Finish setup"; COMMS first message; Frequencies footer; MAP status; Diagnostics header/card), then commit.
 1. Then start **Session 6, step 1: the text-fix pass** (one batch, one Cmd+R test, one commit). Ask Sal before changing each group; list below under "Session 6".
 2. Bring screenshots of every screen for the aesthetics pass (COMMS idle / receiving / transmitting, MAP, LOG, SETTINGS, Radio setup tips, Acknowledgements, Setup flow).
 
@@ -148,8 +156,8 @@ stationCallsign, stationGrid, stationFrequencyMHz, stationMessage (default "Skip
 wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket; "40{auth}" role report, callsign, grid_square, version "SkipZone Comms" (was "SkipZone Comms 0.1" until 2026-12-03), rx_only false, os, protocol_version 2; events freq_change, tx_report, message_update (sent on each keystroke), rx_report (every 10 s in sync with blank callsign, plus one per decoded callsign). One row per callsign.
 
 ## Next Steps (first step only is required)
-1. Sal: commit the wrap-up files (see Where We Stopped #0).
-2. Session 6 step 1: text-fix pass (ask before each group).
+1. Sal: Cmd+B for text-fix group 2 (see Where We Stopped 0c).
+2. Group 3 (Diagnostics text), then one Cmd+R test of groups 1-3, then commit.
 
 ## Open Questions (who said what)
 - Is the tail cut-off fully gone? (Likely the bench overload; recheck on air.)
@@ -162,7 +170,7 @@ wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket; "40{auth}" role repor
 ## Environment
 - Mac: Apple Silicon MacBook Pro, Xcode 27.2, iPhoneOS 27.2 SDK, FreeDV 2.4.1. iPhone 16 Pro Max "W6SAL" (iOS 27.0.1); iPad.
 - Radios: QMX mini, FT-891 + Digirig DR-891, dummy load. Headphones: AirPods Pro, Bose NC 700.
-- Repo: ~/Documents/Personal/Sal/programming/SkipZoneComms (main, iCloud-synced). Last commit: 34003e1 (2026-12-03). Uncommitted: wrap-up files (see Where We Stopped #0).
+- Repo: ~/Documents/Personal/Sal/programming/SkipZoneComms (main, iCloud-synced). Last commit: 0c635e8 (wrap-up, 2026-12-03). Uncommitted: text-fix groups 1 + 2.
 
 ## Gotchas Learned
 - Bench overload: two radios inches apart can overload the receiver front end and the computer input → smeared waterfall, missing EOO callsign, clipped tail. Fix: receiver ATT on, computer input gain down, FreeDV Speaker Level 0 dB.

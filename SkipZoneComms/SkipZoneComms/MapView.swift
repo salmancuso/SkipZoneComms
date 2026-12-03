@@ -132,7 +132,10 @@ struct MapView: View {
             return "Reporter error: \(reporter.detail)"
         case .connected:
             let tx = visibleStations.filter { $0.transmitting }.count
-            return "\(visibleStations.count) stations shown, \(tx) transmitting now"
+            // return "\(visibleStations.count) stations shown, \(tx) transmitting now"
+            // CHANGED 2026-12-03 (Sal): "1 station", not "1 stations"
+            let n = visibleStations.count
+            return "\(n) \(n == 1 ? "station" : "stations") shown, \(tx) transmitting now"
         }
     }
 

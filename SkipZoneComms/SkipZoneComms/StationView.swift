@@ -136,7 +136,8 @@ struct StationView: View {
                     TextField("14.236", text: $frequencyMHz)
                         .keyboardType(.decimalPad)
                         .focused($keyboardUp)   // ADDED 2026-11-25
-                    Text("The iPhone can't read the radio's dial yet, so type what the radio shows.")
+                    // Text("The iPhone can't read the radio's dial yet, so type what the radio shows.")
+                    Text("The iPhone can't read the radio's dial, so type what the radio shows.")   // CHANGED 2026-12-03 (Sal): dropped "yet"
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -189,18 +190,24 @@ struct StationView: View {
                             .monospacedDigit().foregroundStyle(.secondary)
                     }
                     Slider(value: $txLevelDb, in: Double(txMinLevelDb)...Double(txTestMaxLevelDb), step: 1)
-                    Text("QMX: start at +6 dB (it expects full-scale USB audio). FT-891 + Digirig: start at 0 dB and keep the ALC barely moving. Set it on a dummy load first.")
+                    // Text("QMX: start at +6 dB (it expects full-scale USB audio). FT-891 + Digirig: start at 0 dB and keep the ALC barely moving. Set it on a dummy load first.")
+                    // CHANGED 2026-12-03 (Sal): 0 dB worked on both the QMX and the FT-891
+                    Text("Start at 0 dB on a dummy load and keep the ALC barely moving. That worked on both the QMX and the FT-891.")
                         .font(.caption).foregroundStyle(.secondary)
                     // ADDED 2026-11-29: mic AGC + limiter toggle (default on)
                     Toggle("Mic AGC + limiter", isOn: $micAgcOn)
                     Text("Keeps your voice at a steady level and stops clipping before it's encoded. Leave it on unless you're testing.")
                         .font(.caption).foregroundStyle(.secondary)
-                    // ADDED 2026-11-29: presence EQ toggle (default on)
+                    // ADDED 2026-11-29: presence EQ toggle (default OFF; comment fixed 2026-12-03)
                     Toggle("Voice presence EQ", isOn: $micPresenceOn)
                     Text("Experimental. RADE's voice model rebuilds speech, so EQ can change how you sound. Off is usually most natural.")
                         .font(.caption).foregroundStyle(.secondary)
                     // CHANGED 2026-11-29: transmit works now (was "Transmit is coming in a future update...")
-                    Text("Hold HOLD TO TALK on COMMS to transmit. The radio's VOX keys it. QMX: set Menu > SSB > Input to USB (not Auto).")
+                    // Text("Hold HOLD TO TALK on COMMS to transmit. The radio's VOX keys it. QMX: set Menu > SSB > Input to USB (not Auto).")
+                    // CHANGED 2026-12-03 (Sal): wording follows hold / tap mode
+                    Text(pttTapToggle
+                         ? "Tap TAP TO TALK on COMMS to transmit, and tap again to stop. The radio's VOX keys it. QMX: set Menu > SSB > Input to USB (not Auto)."
+                         : "Hold HOLD TO TALK on COMMS to transmit. The radio's VOX keys it. QMX: set Menu > SSB > Input to USB (not Auto).")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -243,7 +250,9 @@ struct StationView: View {
                         Text("Enter a callsign and a valid grid square to turn reporting on.")
                             .font(.caption).foregroundStyle(.orange)
                     }
-                    Text("When on, your callsign, grid square, frequency and what you receive are shown publicly on qso.freedv.org, the same as FreeDV.")
+                    // Text("When on, your callsign, grid square, frequency and what you receive are shown publicly on qso.freedv.org, the same as FreeDV.")
+                    // CHANGED 2026-12-03 (Sal): same wording as Setup
+                    Text("When on, your callsign, grid square, frequency and the stations you hear are shown publicly on qso.freedv.org, the same as FreeDV.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 

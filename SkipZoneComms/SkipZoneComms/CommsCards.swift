@@ -505,7 +505,9 @@ struct FrequencySheet: View {
                 } header: {
                     Text("FreeDV calling frequencies (HF)")
                 } footer: {
-                    Text("FreeDV uses LSB below 10 MHz (60 m is USB) and USB above. Set your radio to match.")
+                    // Text("FreeDV uses LSB below 10 MHz (60 m is USB) and USB above. Set your radio to match.")
+                    // CHANGED 2026-12-03 (Sal): sideband rule by frequency only, never mixed with band names
+                    Text("FreeDV uses LSB below 10 MHz and USB above. The channels near 5.3 MHz use USB. Set your radio to match.")
                 }
                 Section {
                     ForEach(vhfUhfCalling) { row($0) }

@@ -36,8 +36,13 @@ struct DecodeTestView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("SkipZone Comms")
                 .font(.largeTitle).bold()
-            Text("Decode test (Phase 0)")
+            // Text("Decode test (Phase 0)")
+            Text("Diagnostics")   // CHANGED 2026-12-03 (Sal): no developer phase names
                 .font(.headline)
+                .foregroundStyle(.secondary)
+            // ADDED 2026-12-03 (Sal)
+            Text("Tools for checking the decoder and transmitter. Use a dummy load for anything that transmits.")
+                .font(.caption)
                 .foregroundStyle(.secondary)
 
             Button {
@@ -207,7 +212,8 @@ struct DecodeTestView: View {
                 .padding(.top, 6)
 
                 ShareLink(item: URL(fileURLWithPath: t.modemPath)) {
-                    Label("Share the RADE file (decode it in FreeDV on the Mac)", systemImage: "square.and.arrow.up")
+                    // Label("Share the RADE file (decode it in FreeDV on the Mac)", systemImage: "square.and.arrow.up")
+                    Label("Share the RADE file (decode it in FreeDV on a computer)", systemImage: "square.and.arrow.up")   // CHANGED 2026-12-03 (Sal)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -229,8 +235,11 @@ struct DecodeTestView: View {
 
     private var txPlayCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("TX-1: play RADE file to the radio").font(.headline)
-            Text("Sends the RADE file from the TX encoder test out over USB. DUMMY LOAD ONLY. Radio in USB (SSB) mode, SSB input = USB, VOX on.")
+            // Text("TX-1: play RADE file to the radio").font(.headline)
+            // Text("Sends the RADE file from the TX encoder test out over USB. DUMMY LOAD ONLY. Radio in USB (SSB) mode, SSB input = USB, VOX on.")
+            // CHANGED 2026-12-03 (Sal): user-facing wording that fits any radio
+            Text("Play a test signal to the radio").font(.headline)
+            Text("Sends the RADE file from the TX encoder test out over USB. DUMMY LOAD ONLY. Radio in SSB mode, transmit audio from USB, VOX on.")
                 .font(.footnote).foregroundStyle(.secondary)
             HStack {
                 Text("TX level")
@@ -293,7 +302,9 @@ struct DecodeTestView: View {
             Button("Dummy load on. Transmit", role: .destructive) { startTxPlay() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Check: dummy load connected, radio in USB (SSB) mode, SSB input = USB, VOX on, low power (5 W or less), FreeDV Reporting off on the Mac.")
+            // Text("Check: dummy load connected, radio in USB (SSB) mode, SSB input = USB, VOX on, low power (5 W or less), FreeDV Reporting off on the Mac.")
+            // CHANGED 2026-12-03 (Sal)
+            Text("Check: dummy load connected, radio in SSB mode, transmit audio from USB, VOX on, low power (5 W or less), and FreeDV Reporter off in any other app using your callsign.")
         }
     }
 
@@ -307,7 +318,12 @@ struct DecodeTestView: View {
             txPlayEnds = Date().addingTimeInterval(tx.seconds)
             // Auto-stop when the file is done (+0.5 s so the tail fully plays).
             try? await Task.sleep(for: .seconds(tx.seconds + 0.5))
-            if txPlayer != nil { stopTxPlay(note: "Done. Did FreeDV on the Mac sync and show W6SAL?") }
+            // if txPlayer != nil { stopTxPlay(note: "Done. Did FreeDV on the Mac sync and show W6SAL?") }
+            // CHANGED 2026-12-03 (Sal): no hardcoded callsign, no Mac assumption
+            if txPlayer != nil {
+                let call = myCallsign.isEmpty ? "your callsign" : myCallsign.uppercased()
+                stopTxPlay(note: "Done. A receiver listening on the same frequency should sync and show \(call).")
+            }
         }
     }
 
@@ -327,7 +343,8 @@ struct DecodeTestView: View {
             txPlayer = tx
             txPlayEnds = Date().addingTimeInterval(tx.seconds)
             try? await Task.sleep(for: .seconds(tx.seconds))
-            if txPlayer != nil { stopTxPlay(note: "Tone done. Did the QMX key solidly for the full 10 s?") }
+            // if txPlayer != nil { stopTxPlay(note: "Tone done. Did the QMX key solidly for the full 10 s?") }
+            if txPlayer != nil { stopTxPlay(note: "Tone done. The radio should have stayed keyed for the full 10 s.") }   // CHANGED 2026-12-03 (Sal)
         }
     }
 

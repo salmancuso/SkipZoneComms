@@ -98,7 +98,9 @@ func startLiveTx(callsign: String, levelDb: Float) async -> (tx: LiveTx?, messag
     UIApplication.shared.isIdleTimerDisabled = true
     let live = LiveTx(engine: engine, player: player, tx: tx, convOut: convOut,
                       outFormat: stereoOut, outputName: session.outputName)
-    return (live, "Transmitting to \(session.outputName). Talk now; release to send your callsign.")
+    // return (live, "Transmitting to \(session.outputName). Talk now; release to send your callsign.")
+    // CHANGED 2026-12-03 (Sal): neutral wording that fits both hold and tap mode
+    return (live, "Transmitting to \(session.outputName). Talk now; your callsign goes out when you stop.")
 }
 
 /// End of over: callsign + 1 s tail, wait for it to play out, then shut down.
@@ -177,7 +179,7 @@ let kMicAgcOn = "micAgcOn"     // Station > Transmit toggle, default on
 // under 1% above 2 kHz). Classic SSB voice shaping, before the AGC:
 //   low shelf  250 Hz  -3 dB   (less boom)
 //   peaking   3000 Hz  +6 dB, Q 1.0   (presence: consonants, "crisp")
-let kMicPresenceOn = "micPresenceOn"   // Station > Transmit toggle, default on
+let kMicPresenceOn = "micPresenceOn"   // Settings > Transmit toggle, default OFF (comment fixed 2026-12-03)
 
 nonisolated struct BiquadCoeffs: Sendable { var b0: Float, b1: Float, b2: Float, a1: Float, a2: Float }
 nonisolated struct BiquadState: Sendable { var x1: Float = 0, x2: Float = 0, y1: Float = 0, y2: Float = 0 }
