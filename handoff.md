@@ -1,9 +1,19 @@
 # SkipZone Comms handoff.md
 Session: 5 (2026-11-30 to 2026-12-03, "Small loose ends" chat; Session 6 step 1 also done in this chat). Next chat = Session 6, starting at step 2.
-Date: 2026-12-03 (rewrite 56; previous version saved as backup/handoff-20261203-before-rewrite56.md)
-**Session 6 step 2 (User guide screen) DONE and VERIFIED on iPhone 2026-12-03** (Sal: "Amazing."). Commit + push next, then step 3 (visual polish with Sal's screenshots).
+Date: 2026-12-03 (rewrite 58; previous version saved as backup/handoff-20261203-before-rewrite58.md)
+**Polish batch 1: Cmd+B clean, VERIFIED on iPhone 2026-12-03** (COMMS title + status pill + PTT subtitle: Sal "Love it."; Station labels, Radio tips font, Log time-only: "Yes"). Commit + push next. User guide Quick start de-dup not separately checked (low risk).
+**Session 6 step 2 (User guide screen) DONE, VERIFIED, committed + pushed b69be50.**
+**MILESTONE 2026-12-03: K0PFX (Melvyn L Whitten, EM48sr, 1,709 mi) decoded over the air on 60 m (5.3685 USB, QMX), +12 dB, callsign + HamQTH/callook lookup + flag + distance all filled in automatically.** (Receive end to end on a real station. Two-way contact still to do.)
+**Session 6 step 3, polish batch 1 CODED 2026-12-03 (Sal: "Do all five."), not built yet:**
+1. COMMS: title "SkipZone Comms" now .title2.bold() (was largeTitle); NEW statusPill right under Start/Stop (dot green SYNC / orange Searching... / gray Idle, SNR when in sync, "In -49.6 dBFS" on the right when running, tuning warning below); old statusStrip call commented out (view kept, unused).
+2. PTTButton subtitle: normal .footnote, 1 line (minimumScaleFactor 0.8), idle "W6SAL is sent when you stop", ending "Sending W6SAL, then back to listening"; vertical padding 22 → 16; idCall empty = "Your callsign".
+3. RadioTipsView setting value: .subheadline.weight(.semibold) orange (was monospaced), multiple spaces collapsed.
+4. Settings > Station: LabeledContent "Callsign" / "Grid square" with trailing fields (placeholders "e.g. W6SAL" / "e.g. CM97bg"); TX audio level readout 1 line (minimumScaleFactor 0.75).
+5. HeadphonesTile "LISTENING ON" header lineLimit 1 + trailing padding 36 (clear of the picker icon); LogView row time uses NEW formatTimeOnly (DisplayFormat.swift) since the day header shows the date; User guide: Quick start removed from the Getting started list (only the Start here card), still first in allGuideTopics for Next, and shown in search results when it matches.
+Backups: LiveRxView-20261203d, CommsCards-20261203f, RadioTipsView-20261203b, StationView-20261203h, LogView-20261203, DisplayFormat-20261203, UserGuideView-20261203.
+Open (ask Sal): TX audio level is at +5 dB on his iPhone vs the 0 dB advice; which number belongs in the tips for the QMX?
 Phase: 2 (Transmit) DONE on the bench. Session 6 step 1 (text-fix pass) DONE and committed (7ea065b). **First push to GitHub DONE 2026-12-03** (main → origin/main, github.com:salmancuso/SkipZoneComms, through 7ea065b).
-Prompts since last update: 0 (rewrite 56, 2026-12-03: User guide screen built + verified; Cmd+B clean)
+Prompts since last update: 0 (rewrite 58, 2026-12-03: polish batch 1 verified on iPhone)
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.

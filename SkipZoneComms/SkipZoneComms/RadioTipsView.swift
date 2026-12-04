@@ -168,7 +168,11 @@ struct RadioTipsView: View {
                 .accessibilityLabel(sideName(side))
             VStack(alignment: .leading, spacing: 3) {
                 Text(name).font(.headline)
-                Text(value).font(.subheadline.monospaced()).foregroundStyle(.orange)
+                // Text(value).font(.subheadline.monospaced()).foregroundStyle(.orange)
+                // CHANGED 2026-12-03 (Sal, polish #3): regular semibold font, single spaces (no typewriter wrap)
+                Text(value.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " "))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.orange)
                 Text(note).font(.footnote).foregroundStyle(.secondary)
             }
         }

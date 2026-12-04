@@ -123,15 +123,22 @@ struct StationView: View {
                 .listRowBackground(Color.blue.opacity(0.10))
 
                 Section("Station") {
-                    TextField("Callsign (e.g. W6SAL)", text: $callsign)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .onSubmit { restartIfReporting() }
+                    // CHANGED 2026-12-03 (Sal, polish #4): labeled fields (were bare text fields)
+                    LabeledContent("Callsign") {
+                        TextField("e.g. W6SAL", text: $callsign)
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .onSubmit { restartIfReporting() }
+                    }
 
-                    TextField("Grid square (e.g. CM97bg)", text: $grid)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .onSubmit { grid = normalizedGrid(grid); restartIfReporting() }
+                    LabeledContent("Grid square") {
+                        TextField("e.g. CM97bg", text: $grid)
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .onSubmit { grid = normalizedGrid(grid); restartIfReporting() }
+                    }
                     if !grid.isEmpty && !isValidGrid(grid) {
                         Text("A grid looks like CM97 or CM97bg.")
                             .font(.caption).foregroundStyle(.orange)
@@ -211,6 +218,8 @@ struct StationView: View {
                         Text(txLevelDb > 6 ? String(format: "%+.0f dB (full + limiting)", txLevelDb)
                                            : String(format: "%+.0f dB (peak %.0f dBFS)", txLevelDb, -6 + txLevelDb))
                             .monospacedDigit().foregroundStyle(.secondary)
+                            .lineLimit(1)                  // ADDED 2026-12-03 (Sal, polish #4): one line
+                            .minimumScaleFactor(0.75)
                     }
                     Slider(value: $txLevelDb, in: Double(txMinLevelDb)...Double(txTestMaxLevelDb), step: 1)
                     // Text("QMX: start at +6 dB (it expects full-scale USB audio). FT-891 + Digirig: start at 0 dB and keep the ALC barely moving. Set it on a dummy load first.")

@@ -319,6 +319,9 @@ struct HeadphonesTile: View {
                     .font(.caption.weight(.semibold))
                     .tracking(1.5)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)                 // ADDED 2026-12-03 (Sal, polish #5): keep clear of the picker icon
+                    .minimumScaleFactor(0.8)
+                    .padding(.trailing, 36)
                 HStack(spacing: 6) {
                     Image(systemName: icon)
                     Text(name.isEmpty ? "--" : name)
@@ -386,12 +389,17 @@ struct PTTButton: View {
                 .font(.title2.weight(.heavy))
                 .tracking(4)
             Text(subtitle)
-                .font(.caption.monospaced())
+                // .font(.caption.monospaced())
+                .font(.footnote)                 // CHANGED 2026-12-03 (Sal, polish #2): normal font, one line
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 12)
                 .foregroundStyle(state == .transmitting ? Color.white.opacity(0.85) : Color.secondary)
         }
         .foregroundStyle(state == .transmitting ? Color.white : (enabled ? Color.orange : Color.orange.opacity(0.45)))
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 22)
+        // .padding(.vertical, 22)
+        .padding(.vertical, 16)   // CHANGED 2026-12-03 (Sal, polish #2): a little shorter
         .background(
             RoundedRectangle(cornerRadius: 14)
                 .fill(state == .transmitting ? Color.red : Color.clear)
@@ -439,12 +447,16 @@ struct PTTButton: View {
         if !enabled && state == .idle { return disabledReason }
         switch state {
         case .transmitting: return tapToggle ? "Tap to stop and send \(idCall)" : "Release to send \(idCall)"   // CHANGED 2026-12-03: tap mode
-        case .ending: return "End of over + tail, then back to receive"
-        default: return "PTT: radio VOX · ID \(idCall) at end of over"
+        // case .ending: return "End of over + tail, then back to receive"
+        // default: return "PTT: radio VOX · ID \(idCall) at end of over"
+        // CHANGED 2026-12-03 (Sal, polish #2): short, plain, one line
+        case .ending: return "Sending \(idCall), then back to listening"
+        default: return "\(idCall) is sent when you stop"
         }
     }
 
-    private var idCall: String { callsign.isEmpty ? "your callsign" : callsign.uppercased() }
+    // private var idCall: String { callsign.isEmpty ? "your callsign" : callsign.uppercased() }
+    private var idCall: String { callsign.isEmpty ? "Your callsign" : callsign.uppercased() }   // CHANGED 2026-12-03: starts the subtitle now
 }
 
 // MARK: - Quick-reference sheet

@@ -61,7 +61,8 @@ struct LiveRxView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("SkipZone Comms")   // CHANGED 2026-11-25 (Sal): was "COMMS" (D3), before that "Live RX"
-                    .font(.largeTitle).bold()
+                    // .font(.largeTitle).bold()
+                    .font(.title2.bold())   // CHANGED 2026-12-03 (Sal, polish #1): smaller title, more room for live status
 
                 // ADDED 2026-11-25 (D4b): Last heard card + frequency tile (CommsCards.swift)
                 // MOVED 2026-11-25 (D5 layout, Sal): Last heard now sits below the PTT button.
@@ -102,6 +103,9 @@ struct LiveRxView: View {
                 .tint(live == nil ? .blue : .red)
                 .disabled(isStarting)
 
+                // ADDED 2026-12-03 (Sal, polish #1): "is it working?" right under Start/Stop, above the fold
+                statusPill
+
                 // WaterfallView(image: waterfallImage)   // ADDED 2026-11-25 (feature B); replaced by D1 below
                 LiveWaterfallView()   // CHANGED 2026-11-25 (D1): smooth redraw, ~20 checks a second
 
@@ -136,7 +140,7 @@ struct LiveRxView: View {
                               })
 
                 // CHANGED 2026-11-25 (D4d): was `statusCard` and `audioCard` (both kept below, unused).
-                statusStrip
+                // statusStrip   // MOVED 2026-12-03 (Sal, polish #1): now statusPill under Start/Stop (statusStrip kept below, unused)
                 detailsSection
                 audioSection
 
@@ -200,6 +204,46 @@ struct LiveRxView: View {
     }
 
     // MARK: - D4d sections (ADDED 2026-11-25): status strip always visible; Details and Audio collapse.
+
+    /// ADDED 2026-12-03 (Sal, polish #1): compact status under Start/Stop. Same data as statusStrip:
+    /// dot + SYNC / Searching... / Idle, SNR when in sync, input level on the right, tuning warning below.
+    private var statusPill: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(status.sync ? Color.green : (status.running ? Color.orange : Color.gray))
+                    .frame(width: 12, height: 12)
+                Text(status.sync ? "SYNC" : (status.running ? "Searching..." : "Idle"))
+                    .font(.subheadline.bold())
+                if status.sync {
+                    Text("SNR \(f1(status.snrDb)) dB")
+                        .font(.subheadline.monospacedDigit())
+                }
+                Spacer(minLength: 6)
+                if status.running {
+                    Text("In \(f1(status.inputDbfs)) dBFS\(levelHint)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(levelColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            if offTuneTicks >= offTuneTicksToWarn {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Tuning looks off (receiver reads \(Int(status.freqOffsetHz.rounded())) Hz)",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.bold())
+                    Text("Both radios must show the same frequency and sideband (USB/LSB). Good SNR with robotic, garbled speech usually means a frequency mismatch.")
+                        .font(.caption)
+                }
+                .foregroundStyle(.orange)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
 
     private var statusStrip: some View {
         VStack(alignment: .leading, spacing: 6) {

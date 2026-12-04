@@ -70,6 +70,15 @@ struct UserGuideView: View {
                     }
                 }
                 .listRowBackground(Color.green.opacity(0.12))
+            } else if guideTopicMatches(guideQuickStart, query) {
+                // ADDED 2026-12-03 (Sal, polish #5): Quick start is only in the card now, so show it in search results too
+                Section("Getting started") {
+                    NavigationLink {
+                        GuideTopicView(topic: guideQuickStart)
+                    } label: {
+                        guideTopicRow(guideQuickStart)
+                    }
+                }
             }
 
             ForEach(guideSections) { section in
@@ -278,7 +287,7 @@ let guideQuickStart = GuideTopic(
 
 let guideSections: [GuideSection] = [
     GuideSection(id: "start", title: "Getting started", topics: [
-        guideQuickStart,
+        // guideQuickStart,   // REMOVED 2026-12-03 (Sal, polish #5): it's already the Start here card (still searchable)
         GuideTopic(
             id: "need", title: "What you need", subtitle: "Phone, radio, cable, headphones, license.",
             icon: "checklist", tint: .blue,
@@ -562,7 +571,9 @@ let guideSections: [GuideSection] = [
     ])
 ]
 
-let allGuideTopics: [GuideTopic] = guideSections.flatMap { $0.topics }
+// let allGuideTopics: [GuideTopic] = guideSections.flatMap { $0.topics }
+// CHANGED 2026-12-03 (Sal, polish #5): Quick start lives only in the Start here card, but stays first for Next
+let allGuideTopics: [GuideTopic] = [guideQuickStart] + guideSections.flatMap { $0.topics }
 
 #Preview {
     NavigationStack { UserGuideView() }

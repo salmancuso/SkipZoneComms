@@ -129,7 +129,8 @@ struct LogView: View {
                     .font(.system(.title3, design: .monospaced).weight(.bold))
                     .foregroundStyle(.orange)
                 Spacer()
-                Text(formatClock(c.timeUTC, utc: timeShowUTC))
+                // Text(formatClock(c.timeUTC, utc: timeShowUTC))
+                Text(formatTimeOnly(c.timeUTC, utc: timeShowUTC))   // CHANGED 2026-12-03 (Sal, polish #5): the day header already shows the date
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
             }

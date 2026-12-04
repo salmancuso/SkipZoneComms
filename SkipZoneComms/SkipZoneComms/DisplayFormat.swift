@@ -46,6 +46,21 @@ func formatClock(_ date: Date, utc: Bool) -> String {
     return f.string(from: date)
 }
 
+/// ADDED 2026-12-03 (Sal, polish #5): time only, for lists that already show the day ("19:26", "7:26 PM", "03:26Z").
+func formatTimeOnly(_ date: Date, utc: Bool) -> String {
+    let f = DateFormatter()
+    if utc {
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "HH:mm'Z'"
+    } else {
+        f.timeZone = .current
+        f.dateStyle = .none
+        f.timeStyle = .short
+    }
+    return f.string(from: date)
+}
+
 /// Reporter time string → display text. Falls back to the raw text if it can't be read.
 func formatReporterTime(_ s: String, utc: Bool) -> String {
     guard let d = parseReporterTime(s) else { return s }
