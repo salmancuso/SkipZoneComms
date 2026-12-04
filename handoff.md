@@ -1,8 +1,9 @@
 # SkipZone Comms handoff.md
 Session: 5 (2026-11-30 to 2026-12-03, "Small loose ends" chat; Session 6 step 1 also done in this chat). Next chat = Session 6, starting at step 2.
-Date: 2026-12-03 (rewrite 55; previous version saved as backup/handoff-20261203-before-rewrite55.md)
+Date: 2026-12-03 (rewrite 56; previous version saved as backup/handoff-20261203-before-rewrite56.md)
+**Session 6 step 2 (User guide screen) DONE and VERIFIED on iPhone 2026-12-03** (Sal: "Amazing."). Commit + push next, then step 3 (visual polish with Sal's screenshots).
 Phase: 2 (Transmit) DONE on the bench. Session 6 step 1 (text-fix pass) DONE and committed (7ea065b). **First push to GitHub DONE 2026-12-03** (main → origin/main, github.com:salmancuso/SkipZoneComms, through 7ea065b).
-Prompts since last update: 0 (rewrite 55, 2026-12-03: GitHub push fixed)
+Prompts since last update: 0 (rewrite 56, 2026-12-03: User guide screen built + verified; Cmd+B clean)
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.
@@ -24,7 +25,7 @@ History of the pass (for reference):
    Group 3: **Cmd+B clean** (2026-12-03).
 0f. **Cmd+R test VERIFIED 2026-12-03:** Transmit captions (both modes), Setup welcome + "Finish setup", COMMS first message (bottom line, below Audio), Frequencies HF footer, Diagnostics header + "Play a test signal to the radio" card. MAP singular not testable on demand (one-line change, accepted). **COMMITTED 7ea065b.**
    - Session 6 visual note (from Sal's screenshot): PTT subtitle "PTT: radio VOX · ID W6SAL at end of over" wraps to 2 lines.
-1. Next: **Session 6 step 2: User guide screen** (ask before coding; propose layout first).
+1. **Session 6 step 2: User guide screen CODED 2026-12-03** (Sal: "I trust you Claude... do that quickly"), not built yet. NEW FILE UserGuideView.swift: searchable list ("Search the guide"), green "Start here" card (Quick start), 4 groups / 15 topics (Getting started: Quick start, What you need, How the app keys your radio [VOX + tested radios warning], Why RADE gets through [power math + 3 source links]; Using the app: COMMS: listening, Transmitting, MAP, LOG, SETTINGS; Good to know: FreeDV Reporter and privacy, Callsign details, Diagnostics; Help: Troubleshooting, Glossary, A note from Sal). Each topic page: icon + subtitle, blocks (heading/para/bullets/steps/callout/warning/problem/term/link/Radio tips link), "Next" button to the following topic. No classes (structs + enum + free functions). StationView: blue "User guide" card (questionmark.circle.fill) right below Radio setup tips; caption "How every screen works, why RADE gets through, and troubleshooting." Backup StationView-20261203g. docs/User-Guide.md header now says it's the source text for the in-app guide. **Cmd+B clean; VERIFIED on iPhone 2026-12-03 (Sal: "Amazing.").** Keep docs/User-Guide.md and UserGuideView.swift in sync when either changes.
 2. Then step 3, visual + flow pass: bring screenshots of every screen (COMMS idle / receiving / transmitting, MAP, LOG, SETTINGS, Radio setup tips, Acknowledgements, Setup flow).
 
 ## Session 5 summary (2026-11-30 to 2026-12-03)
@@ -139,6 +140,7 @@ Sal's definition of polish (2026-11-29): "it looks slick, has intuitive flow and
 - CommsCards.swift: QuickFrequency lists, FrequencyTile/FrequencySheet (sorted HF, highlight, Use button), openRoutePicker() + HeadphonesTile (whole tile tappable), PTTState/kPttTapToggle/PTTButton (tapToggle), LastHeardCard.
 - StationView.swift (= Settings: Radio setup tips card, Station, Radio frequency, Headphones, Transmit incl. Tap to talk, Display, FreeDV Reporter incl. Message, Callsign lookup, More incl. Acknowledgements + footer).
 - RadioTipsView.swift, AcknowledgementsView.swift (OpenSourceNotice, LicenseTextView, license texts), SetupView.swift.
+- UserGuideView.swift (ADDED 2026-12-03): GuideBlock enum, GuideTopic/GuideSection structs, UserGuideView (searchable list + Start here card), GuideTopicView (blocks + Next button), free helpers (guideBlockView, guideBox, guideMD, guideTopicMatches, nextGuideTopic), content in guideQuickStart / guideSections / allGuideTopics. Source text: docs/User-Guide.md.
 - Waterfall.swift, AudioPresets.swift, DisplayFormat.swift, Reporter.swift, StationMap.swift, MapView.swift, MapEffects.swift, Maidenhead.swift, ContactLog.swift, LogView.swift, LogExport.swift, CallsignCountry.swift + cty.dat, CallsignLookup.swift, CallsignInfoView.swift, Keychain.swift.
 - Bridging header: szc_rade_decode_file.h, szc_rade_rx_stream.h, szc_callsign.h, szc_rade_encode_file.h, szc_rade_tx_stream.h.
 - C helpers: Spikes/ios-build/helpers/. Build `zsh Spikes/ios-build/build-ios.sh` after any helper change, then Cmd+R.

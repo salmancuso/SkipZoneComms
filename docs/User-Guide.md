@@ -5,7 +5,7 @@ FreeDV RADE digital voice for iPhone and iPad.
 
 ---
 
-> **DRAFT for Sal's review (2026-12-03).** Not in the app yet; it becomes the in-app "User guide" screen in Session 6, after the polish pass, so screen names and steps match what ships.
+> **Source text for the in-app User guide** (Settings > User guide, UserGuideView.swift, added 2026-12-03). If you change one, change the other.
 >
 > Decisions (Sal, 2026-12-03):
 > 1. **TX audio level: start at 0 dB.** The Settings > Transmit caption ("QMX: start at +6 dB") will be changed to match in Session 6.
@@ -308,7 +308,7 @@ For safety, test playback never goes to the radio. Unplug the radio before you t
 | What you see | Try this |
 |---|---|
 | "No radio found" | Plug the radio (or interface) into USB-C. Unplug and replug if it was already in. |
-| Listening On says **Muted** | The output is wired or the radio. Tap the tile and choose Bluetooth headphones or the iPhone speaker. |
+| The Listening On tile says **Muted** | The output is wired or the radio. Tap the tile and choose Bluetooth headphones or the iPhone speaker. |
 | No audio at all, waterfall dark | Check the radio's volume and USB audio settings. Input level below -80 dBFS means little or no audio is arriving. |
 | Input level "(too hot)" | Lower the radio's output or the Audio > Radio input slider. On a bench with two radios close together, turn on the receiver's attenuator. |
 | Waterfall shows the signal but no SYNC | Check the sideband: LSB below 10 MHz, USB above. Make sure the radio isn't in a Data or Digi mode. |

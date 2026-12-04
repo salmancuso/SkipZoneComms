@@ -99,6 +99,29 @@ struct StationView: View {
                 }
                 .listRowBackground(Color.orange.opacity(0.12))
 
+                // ADDED 2026-12-03 (Sal): User guide, right below Radio setup tips
+                Section {
+                    NavigationLink {
+                        UserGuideView()
+                    } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "questionmark.circle.fill")
+                                .font(.title2)
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(Color.blue))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("User guide").font(.headline)
+                                Text("How every screen works, why RADE gets through, and troubleshooting.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+                .listRowBackground(Color.blue.opacity(0.10))
+
                 Section("Station") {
                     TextField("Callsign (e.g. W6SAL)", text: $callsign)
                         .textInputAutocapitalization(.characters)
