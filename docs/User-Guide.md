@@ -35,6 +35,7 @@ It is free, with no ads and no subscription.
 - An iPhone or iPad with USB-C, running iOS/iPadOS 18 or later.
 - An SSB radio with a USB sound card, connected to the iPhone's USB-C port. Either the radio has USB audio built in (like the QRP Labs QMX), or it uses an interface (like a Digirig).
 - **Bluetooth headphones** (or the iPhone's speaker) to hear decoded voice. See "Why does it say Muted?" below.
+- **Headphones are for listening only.** When you transmit, you talk into the iPhone's own microphone (at the bottom edge); the headphone mic isn't used.
 - For transmitting: an amateur radio license, or a licensed control operator right there with you. Anyone can listen.
 
 ### How the app keys your radio: VOX
@@ -87,7 +88,7 @@ Sources: [Testing RADE with Automatic Speech Recognition (David Rowe, Dec 2024)]
 
 ## 4. Quick start: from install to your first decode
 
-1. **Run setup** (about 3 minutes). It opens the first time you launch the app. You'll pick who's operating, enter your callsign and grid square, connect the radio and headphones, quiet the iPhone, and choose whether to show up on the map.
+1. **Run setup** (about 3 minutes). It opens the first time you launch the app. You'll pick who's operating, enter your callsign and grid square, connect the radio and headphones, quiet the iPhone, confirm how you talk on the air (into the iPhone, not your headphones), and choose whether to show up on the map.
 2. **Plug in the radio.** Radio (or interface) into the iPhone's USB-C port.
 3. **Set the radio to SSB.** USB or LSB, never a Digi or Data mode. **LSB below 10 MHz, USB above 10 MHz.** The channels near 5.3 MHz use USB.
 4. **Tune to a calling frequency.** 14.236 MHz USB during the day, or 7.177 MHz LSB in the evening.
@@ -115,6 +116,8 @@ COMMS is where you listen and talk. From top to bottom:
 - **Tap anywhere on the tile** to open Apple's audio picker and choose headphones. You can also do this in Settings > Headphones.
 
 **Why does it say Muted?** For safety, the app never plays decoded speech into anything that could be the radio. To the iPhone, a radio looks like a wired headset, so the app mutes speech whenever the output is wired, USB or line-out. **Wired headphones, including USB-C ones, will show Muted.** Use Bluetooth headphones or the iPhone's speaker. Bluetooth headphones must be paired in the iPhone's Settings app first.
+
+**Headphones are for listening only.** When you transmit, talk into the iPhone's own microphone (at the bottom edge), not your headphones.
 
 ### Start receiving / Stop
 - Blue **Start receiving** turns red **Stop** once it's running.
@@ -163,13 +166,13 @@ When you transmit, the iPhone's sound goes to the radio. A text alert, keyboard 
 - **Do Not Disturb or a Focus on**
 - **Keyboard clicks and Lock Sound off** (Settings > Sounds & Haptics)
 
-The first time you press PTT after opening the app, a **"Quiet the iPhone first"** reminder appears. Tap **Done, let me transmit**, then press PTT again.
+The first time you press PTT after opening the app, a **"Quiet the iPhone first"** reminder appears; it also reminds you to hold the iPhone close to your mouth. Tap **Done, let me transmit**, then press PTT again.
 
 ### Step by step
 1. **Check the frequency first.** Make sure it's clear before you call.
 2. **Check the radio.** SSB (not Data), correct sideband, VOX ready, sensible power. Use a dummy load for your first test.
 3. **Press and hold HOLD TO TALK** (or tap TAP TO TALK). The button shows **KEYING...**, then turns red: **TRANSMITTING**.
-4. **Talk normally** into the iPhone's built-in microphone. A **Mic** readout appears under the button: aim for the green band, and avoid red (peaks too hot).
+4. **Talk normally** into the iPhone's own microphone (bottom edge), not your headphones. A **Mic** readout appears under the button: aim for the green band, and avoid red (peaks too hot).
 5. **Release** (or tap again). The button shows **SENDING ID...** while the app sends your callsign and a short tail, then goes back to receive.
 
 ### Things that happen automatically

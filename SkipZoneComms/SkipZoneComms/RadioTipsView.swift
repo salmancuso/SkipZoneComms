@@ -118,7 +118,10 @@ struct RadioTipsView: View {
 
             Section("Before you transmit") {
                 tip("Quiet the iPhone", "Silent mode on, Do Not Disturb on, keyboard clicks off. Anything the iPhone plays could go out over the air.")
-                tip("Listen first", "Make sure the frequency is clear before you call.")
+                // tip("Listen first", "Make sure the frequency is clear before you call.")
+                tip("Check the frequency first", "Make sure it's clear before you call.")   // CHANGED 2026-12-07 (Sal's writing rule)
+                // ADDED 2026-12-07 (Sal): which microphone is used
+                tip("Talk into the iPhone, not your headphones", "Headphones are for listening only. The app always transmits from the iPhone's own microphone (at the bottom edge); the headphone mic isn't used.")
                 tip("Your callsign goes out automatically", "SkipZone Comms sends it at the end of every over, like FreeDV.")
             }
         }

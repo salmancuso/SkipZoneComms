@@ -1,8 +1,15 @@
 # SkipZone Comms handoff.md
 Session: 5 chat, continued 2026-12-07 (Session 6 step 3 work: dark mode + MAP).
-Date: 2026-12-07 (rewrite 60; previous version saved as backup/handoff-20261207-before-rewrite60.md)
+Date: 2026-12-07 (rewrite 61; previous version saved as backup/handoff-20261207-before-rewrite61.md)
 Phase: 2 (Transmit) DONE on the bench. Receive proven end to end on a real station (K0PFX). Session 6 polish under way.
-Prompts since last update: 0 (rewrite 60, 2026-12-07: dark mode batch + MAP redesign coded)
+Prompts since last update: 0 (rewrite 61, 2026-12-07: polish batch 2 committed c166d07 + pushed; dark mode tips/guide checked OK; "headphones are for listening only" text coded)
+
+**LATEST (2026-12-07):**
+- Polish batch 2 COMMITTED + PUSHED: c166d07.
+- Dark mode check of Radio setup tips + User guide topic page: reads clearly, no fixes needed.
+- NEW (Sal's request, OK'd): explain that headphones are for listening only and the app transmits from the iPhone's own mic (bottom edge). CODED, not built: Settings > Headphones footer; Setup step 3 item 4; Radio setup tips > Before you transmit NEW tip "Talk into the iPhone, not your headphones" (and "Listen first" renamed "Check the frequency first" per Sal's writing rule); User guide: What you need bullet, COMMS Muted section para, Transmitting step 4; docs/User-Guide.md matched (3 spots). Backups: StationView-20261207b, SetupView-20261207, UserGuideView-20261207b, RadioTipsView-20261207, backup/User-Guide-20261207.md.
+- ALSO CODED 2026-12-07 (Sal: new step of its own + PTT alert line): Setup now 7 steps. NEW step 5 "How you talk on the air" (talkStep: headphones "Hear" in blue + iPhone with mic "Talk" in orange; text "Your headphones only play what you hear. Your voice always goes in through the iPhone's own microphone, at the bottom edge."; two REQUIRED boxes: "My headphones are for listening only" / "I'll hold the iPhone close to my mouth" ("...Don't leave the iPhone on the table; the other station may not hear you clearly."); hint "Check both to continue."). Reporter is now step 6, Ready step 7; lastStep 6 → 7; all "Step N of 6" → "of 7". PTT first-press alert adds "Hold the iPhone close to your mouth; headphones are for listening only." User guide Quick start step 1 + docs/User-Guide.md (setup list + alert note) updated. Backups: SetupView-20261207b, LiveRxView-20261207, UserGuideView-20261207c, backup/User-Guide-20261207b.md.
+- 2026-12-07: built + VERIFIED on iPhone (Sal: "Looks great!"): new setup step 5 and the listening-only wording. Next: commit + push. Then light mode spot check; then iPad check.
 
 **NOW (2026-12-07): polish batch 2 CODED, not built yet** (Sal: "Go ahead and make the four changes" + his MAP icon request). Wrap-up commit 7fd1dbd was pushed 2026-12-03, so item #0 below is DONE.
 - Dark mode #1 Waterfall.swift: idle (no image) = Color(.secondarySystemBackground) panel + "Tap Start receiving to see the band"; black only once there's a picture; 1 pt rounded border (secondary 35%).

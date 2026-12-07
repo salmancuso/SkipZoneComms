@@ -10,8 +10,9 @@
 //   2 Callsign + grid (GPS permission or typed)
 //   3 Radio + headphones
 //   4 Quiet the iPhone (all three boxes required)
-//   5 FreeDV Reporter (public sharing, optional)
-//   6 Ready: first listen
+//   5 How you talk on the air (both boxes required)   ADDED 2026-12-07 (Sal)
+//   6 FreeDV Reporter (public sharing, optional)      (was 5)
+//   7 Ready: first listen                              (was 6)
 //
 //  Note on step 4: iOS doesn't let apps read the silent switch, Focus or keyboard-sound
 //  settings, so this is the user's confirmation, not a check. Whether system sounds would
@@ -55,12 +56,16 @@ struct SetupView: View {
     @State private var quietSilent = false
     @State private var quietFocus = false
     @State private var quietSounds = false
+    // ADDED 2026-12-07 (Sal): "How you talk on the air" step
+    @State private var talkHeadphones = false
+    @State private var talkClose = false
     @State private var routeText = ""
     @State private var outputOK = false
     @State private var outputName = ""
     @State private var outputIcon = "speaker.wave.2.fill"
 
-    private let lastStep = 6
+    // private let lastStep = 6
+    private let lastStep = 7   // CHANGED 2026-12-07 (Sal): new "How you talk on the air" step
 
     var body: some View {
         VStack(spacing: 0) {
@@ -143,7 +148,9 @@ struct SetupView: View {
         case 2: stationStep
         case 3: radioStep
         case 4: quietStep
-        case 5: reporterStep
+        // case 5: reporterStep
+        case 5: talkStep        // ADDED 2026-12-07 (Sal)
+        case 6: reporterStep    // CHANGED 2026-12-07: was case 5
         default: readyStep
         }
     }
@@ -166,7 +173,7 @@ struct SetupView: View {
 
     private var licenseStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            stepTitle("Who's operating?", "Step 1 of 6")
+            stepTitle("Who's operating?", "Step 1 of 7")
             choiceCard(id: "licensed", icon: "person.text.rectangle",
                        title: "I'm a licensed ham",
                        detail: "I'll use my own callsign.")
@@ -180,7 +187,7 @@ struct SetupView: View {
 
     private var stationStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            stepTitle("Your station", "Step 2 of 6")
+            stepTitle("Your station", "Step 2 of 7")
 
             Text(licenseMode == "controlOperator" ? "Station callsign (club or control operator)" : "Your callsign")
                 .font(.headline)
@@ -232,11 +239,13 @@ struct SetupView: View {
 
     private var radioStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            stepTitle("Radio and headphones", "Step 3 of 6")
+            stepTitle("Radio and headphones", "Step 3 of 7")
             numbered(1, "Plug the radio (or its interface, like a Digirig) into the iPhone's USB-C port.")
             numbered(2, "Set the radio to USB or LSB, not Digi or Data.")
             numbered(3, "Turn the radio's noise reduction off.")
-            numbered(4, "Tap the tile below and pick your headphones. Speech never plays into the radio.")
+            // numbered(4, "Tap the tile below and pick your headphones. Speech never plays into the radio.")
+            // CHANGED 2026-12-07 (Sal): headphones are for listening only
+            numbered(4, "Tap the tile below and pick your headphones. They're for listening only: when you transmit, talk into the iPhone's own microphone (bottom edge). Speech never plays into the radio.")
             HeadphonesTile(name: outputName, ok: outputOK, icon: outputIcon)
                 .frame(height: 110)
             Text(routeText).font(.footnote).foregroundStyle(.secondary)
@@ -257,7 +266,7 @@ struct SetupView: View {
 
     private var quietStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            stepTitle("Quiet the iPhone", "Step 4 of 6")
+            stepTitle("Quiet the iPhone", "Step 4 of 7")
             Text("When you transmit, the iPhone's sound goes to the radio. A text alert, keyboard click or lock sound could go out over the air. Turn these off before every session.")
             checkRow(isOn: $quietSilent, title: "Silent mode is on",
                      detail: "Ring/Silent switch, Action button, or Control Center. SkipZone Comms still plays in Silent mode.")
@@ -270,9 +279,40 @@ struct SetupView: View {
         }
     }
 
+    // ADDED 2026-12-07 (Sal): front and center, so nobody leaves the iPhone on the table
+    // thinking their headphones carry their voice.
+    private var talkStep: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            stepTitle("How you talk on the air", "Step 5 of 7")
+            HStack(spacing: 28) {
+                VStack(spacing: 6) {
+                    Image(systemName: "headphones").font(.system(size: 40))
+                    Text("Hear").font(.caption.bold())
+                }
+                .foregroundStyle(.blue)
+                VStack(spacing: 6) {
+                    ZStack(alignment: .bottom) {
+                        Image(systemName: "iphone").font(.system(size: 52))
+                        Image(systemName: "mic.fill").font(.caption.bold()).padding(.bottom, 8)
+                    }
+                    Text("Talk").font(.caption.bold())
+                }
+                .foregroundStyle(.orange)
+            }
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            Text("Your headphones only play what you hear. Your voice always goes in through the iPhone's own microphone, at the bottom edge.")
+            checkRow(isOn: $talkHeadphones, title: "My headphones are for listening only",
+                     detail: "The app never uses the headphone mic, even on AirPods or other Bluetooth headsets.")
+            checkRow(isOn: $talkClose, title: "I'll hold the iPhone close to my mouth",
+                     detail: "Talk into the bottom edge, like a phone call. Don't leave the iPhone on the table; the other station may not hear you clearly.")
+        }
+    }
+
     private var reporterStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            stepTitle("Show up on the map?", "Step 5 of 6")
+            stepTitle("Show up on the map?", "Step 6 of 7")
             Toggle("Share on qso.freedv.org", isOn: $reportingOn)
                 .font(.headline)
                 .tint(.orange)
@@ -286,7 +326,7 @@ struct SetupView: View {
 
     private var readyStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            stepTitle("You're set", "Step 6 of 6")
+            stepTitle("You're set", "Step 7 of 7")
             VStack(alignment: .leading, spacing: 6) {
                 summaryRow("Callsign", callsign.uppercased())
                 summaryRow("Grid", normalizedGrid(grid))
@@ -381,6 +421,7 @@ struct SetupView: View {
         case 1: return !licenseMode.isEmpty
         case 2: return looksLikeCallsign(callsign) && isValidGrid(normalizedGrid(grid))
         case 4: return quietSilent && quietFocus && quietSounds
+        case 5: return talkHeadphones && talkClose   // ADDED 2026-12-07 (Sal)
         default: return true
         }
     }
@@ -391,6 +432,7 @@ struct SetupView: View {
         case 1: return "Pick one to continue."
         case 2: return "Enter a callsign and a grid square to continue."
         case 4: return "Check all three to continue."
+        case 5: return "Check both to continue."   // ADDED 2026-12-07 (Sal)
         default: return nil
         }
     }

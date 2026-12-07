@@ -275,7 +275,7 @@ let guideQuickStart = GuideTopic(
     icon: "bolt.fill", tint: .green,
     blocks: [
         .steps([
-            "**Run setup.** It opens the first time you launch the app: who's operating, your callsign and grid square, radio and headphones, quieting the iPhone, and whether to show up on the map. About 3 minutes.",
+            "**Run setup.** It opens the first time you launch the app: who's operating, your callsign and grid square, radio and headphones, quieting the iPhone, how you talk on the air (into the iPhone, not your headphones), and whether to show up on the map. About 3 minutes.",   // CHANGED 2026-12-07 (Sal): new setup step
             "**Plug in the radio.** Radio (or its interface) into the iPhone's USB-C port.",
             "**Set the radio to SSB.** USB or LSB, never a Digi or Data mode. LSB below 10 MHz, USB above 10 MHz. The channels near 5.3 MHz use USB.",
             "**Tune to a calling frequency.** 14.236 MHz USB during the day, or 7.177 MHz LSB in the evening. Tap the FREQUENCY tile on COMMS and pick the same one so the app knows.",
@@ -297,6 +297,7 @@ let guideSections: [GuideSection] = [
                     "An iPhone or iPad with USB-C, on iOS or iPadOS 18 or later.",
                     "An SSB radio with a USB sound card, plugged into the iPhone's USB-C port. Either the radio has USB audio built in (like the QRP Labs QMX) or it uses an interface (like a Digirig).",
                     "**Bluetooth headphones**, or the iPhone's speaker, to hear decoded voice. Wired headphones show Muted; see COMMS: listening.",
+                    "**Headphones are for listening only.** When you transmit, you talk into the iPhone's own microphone (at the bottom edge); the headphone mic isn't used.",   // ADDED 2026-12-07 (Sal)
                     "To transmit: an amateur radio license, or a licensed control operator right there with you. Anyone can listen."
                 ]),
                 .para("SkipZone Comms is free, with no ads and no subscription."),
@@ -354,6 +355,7 @@ let guideSections: [GuideSection] = [
                 .heading("LISTENING ON tile"),
                 .para("Shows where decoded voice plays and either **Connected** (green) or **Muted** (orange). Tap anywhere on the tile to choose headphones. You can also do this in Settings > Headphones."),
                 .callout("Why does it say Muted?", "For safety, the app never plays decoded speech into anything that could be the radio. To the iPhone a radio looks like a wired headset, so speech is muted whenever the output is wired, USB or line-out. **Wired headphones, including USB-C ones, show Muted.** Use Bluetooth headphones (paired in the iPhone's Settings app first) or the iPhone speaker."),
+                .para("**Headphones are for listening only.** When you transmit, talk into the iPhone's own microphone (at the bottom edge), not your headphones."),   // ADDED 2026-12-07 (Sal)
                 .heading("Start receiving"),
                 .bullets([
                     "Blue **Start receiving** turns into red **Stop** while running.",
@@ -393,7 +395,7 @@ let guideSections: [GuideSection] = [
                     "**Check the frequency first.** Make sure it's clear before you call.",
                     "**Check the radio**: SSB (not Data), correct sideband, VOX ready, sensible power. Use a dummy load for your first test.",
                     "**Press and hold HOLD TO TALK** (or tap TAP TO TALK). The button shows KEYING..., then turns red: TRANSMITTING.",
-                    "**Talk normally** into the iPhone's microphone. Under the button, the Mic meter should sit in the green band; red means peaks are too hot.",
+                    "**Talk normally** into the iPhone's own microphone (bottom edge), not your headphones. Under the button, the Mic meter should sit in the green band; red means peaks are too hot.",
                     "**Release** (or tap again). The app sends your callsign and a short tail (SENDING ID...), then goes back to listening."
                 ]),
                 .para("The first time you press PTT after opening the app, a **Quiet the iPhone first** reminder appears. Tap **Done, let me transmit**, then press again."),

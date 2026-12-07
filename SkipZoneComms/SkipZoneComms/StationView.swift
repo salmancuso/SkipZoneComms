@@ -202,7 +202,9 @@ struct StationView: View {
                 } header: {
                     Text("Headphones")
                 } footer: {
-                    Text("Bluetooth headphones must be paired in the iPhone's Settings app first. You can also tap the Listening On tile on COMMS.")
+                    // Text("Bluetooth headphones must be paired in the iPhone's Settings app first. You can also tap the Listening On tile on COMMS.")
+                    // CHANGED 2026-12-07 (Sal): say plainly that the headphone mic isn't used
+                    Text("Headphones are for listening only. When you transmit, talk into the iPhone's own microphone (at the bottom edge); the headphone mic isn't used. Bluetooth headphones must be paired in the iPhone's Settings app first. You can also tap the Listening On tile on COMMS.")
                 }
                 .task {
                     while !Task.isCancelled {   // keep the name current if the route changes

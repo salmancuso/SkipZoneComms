@@ -178,7 +178,9 @@ struct LiveRxView: View {
         } message: {
             // Text("Silent mode on, Do Not Disturb on, keyboard clicks off. Anything the iPhone plays can go out over the air. Then press and hold again.")
             // CHANGED 2026-12-03 (Sal): wording follows hold / tap mode
-            Text("Silent mode on, Do Not Disturb on, keyboard clicks off. Anything the iPhone plays can go out over the air. Then \(pttTapToggle ? "tap" : "press and hold") again.")
+            // Text("Silent mode on, Do Not Disturb on, keyboard clicks off. Anything the iPhone plays can go out over the air. Then \(pttTapToggle ? "tap" : "press and hold") again.")
+            // CHANGED 2026-12-07 (Sal): mic reminder right when it matters
+            Text("Silent mode on, Do Not Disturb on, keyboard clicks off. Anything the iPhone plays can go out over the air. Hold the iPhone close to your mouth; headphones are for listening only. Then \(pttTapToggle ? "tap" : "press and hold") again.")
         }
         // ADDED 2026-11-27 (TX-2b): never keep transmitting after leaving COMMS
         .onDisappear {
