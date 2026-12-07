@@ -35,21 +35,24 @@ struct MapView: View {
                 filterBar
                 Map(position: $position, selection: $selected) {
                     // CHANGED 2026-11-25 (game mode): pins now use StationPin (wobble, pop, sonar ring)
-                    if let me = myCoordinate {
-                        Annotation(myCallsign.isEmpty ? "Me" : myCallsign.uppercased(), coordinate: me) {
-                            let hit = latestHit(sid: nil, callsign: myCallsign, isMe: true)
-                            StationPin(icon: "person.fill", color: .blue, transmitting: false,
-                                       hitAge: hit?.age, hitSnr: hit?.snr)
-                        }
-                    }
+                    // MOVED 2026-12-07 (Sal): "me" is now drawn LAST (below) so it sits on top of other stations.
+                    // if let me = myCoordinate {
+                    //     Annotation(myCallsign.isEmpty ? "Me" : myCallsign.uppercased(), coordinate: me) {
+                    //         let hit = latestHit(sid: nil, callsign: myCallsign, isMe: true)
+                    //         StationPin(icon: "person.fill", color: .blue, transmitting: false,
+                    //                    hitAge: hit?.age, hitSnr: hit?.snr)
+                    //     }
+                    // }
                     ForEach(visibleStations) { s in
                         if let c = coordinate(of: s.grid) {
                             Annotation(s.callsign, coordinate: c) {
                                 let hit = latestHit(sid: s.id, callsign: s.callsign, isMe: false)
-                                StationPin(icon: s.transmitting ? "dot.radiowaves.left.and.right" : "antenna.radiowaves.left.and.right",
-                                           color: s.transmitting ? .red : .orange,
-                                           transmitting: s.transmitting,
-                                           hitAge: hit?.age, hitSnr: hit?.snr)
+                                // StationPin(icon: s.transmitting ? "dot.radiowaves.left.and.right" : "antenna.radiowaves.left.and.right",
+                                //            color: s.transmitting ? .red : .orange,
+                                //            transmitting: s.transmitting,
+                                //            hitAge: hit?.age, hitSnr: hit?.snr)
+                                // CHANGED 2026-12-07 (Sal): small orange dot; red + bigger + ripple while transmitting
+                                StationDot(transmitting: s.transmitting, hitAge: hit?.age, hitSnr: hit?.snr)
                             }
                             .tag(s.id)
                         }
@@ -59,7 +62,8 @@ struct MapView: View {
                         if let path = shotPath(shot) {
                             MapPolyline(coordinates: path)
                                 .stroke(Color.cyan.opacity(shotLineOpacity(age: now.timeIntervalSince(shot.start))),
-                                        lineWidth: 3)
+                                        lineWidth: 4)   // CHANGED 2026-12-07 (Sal): 3 → 4 so lines read over the dots
+                                .mapOverlayLevel(level: .aboveLabels)   // ADDED 2026-12-07 (Sal): above map labels
                         }
                     }
                     // REMOVED 2026-11-25 (Sal): red me → transmitter lines read as "I'm transmitting
@@ -68,6 +72,14 @@ struct MapView: View {
                     if let lastKnown = lastKnownCoordinate {
                         Annotation("\(lastHeardCall) (last known)", coordinate: lastKnown) {
                             pin(icon: "questionmark", color: .gray)
+                        }
+                    }
+                    // MOVED here 2026-12-07 (Sal): your blue pin is drawn last so it stays on top
+                    if let me = myCoordinate {
+                        Annotation(myCallsign.isEmpty ? "Me" : myCallsign.uppercased(), coordinate: me) {
+                            let hit = latestHit(sid: nil, callsign: myCallsign, isMe: true)
+                            StationPin(icon: "person.fill", color: .blue, transmitting: false,
+                                       hitAge: hit?.age, hitSnr: hit?.snr)
                         }
                     }
                 }

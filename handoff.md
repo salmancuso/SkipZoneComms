@@ -1,8 +1,16 @@
 # SkipZone Comms handoff.md
-Session: 5 WRAPPED (2026-11-30 to 2026-12-03). This chat also finished Session 6 steps 1 and 2 and polish batch 1 of step 3. Next chat = Session 6 (continue step 3).
-Date: 2026-12-03 (rewrite 59, full consolidation at wrap-up; previous version saved as backup/handoff-20261203-before-rewrite59.md)
+Session: 5 chat, continued 2026-12-07 (Session 6 step 3 work: dark mode + MAP).
+Date: 2026-12-07 (rewrite 60; previous version saved as backup/handoff-20261207-before-rewrite60.md)
 Phase: 2 (Transmit) DONE on the bench. Receive proven end to end on a real station (K0PFX). Session 6 polish under way.
-Prompts since last update: 0 (rewrite 59, 2026-12-03: wrap-up; Sal taking a break)
+Prompts since last update: 0 (rewrite 60, 2026-12-07: dark mode batch + MAP redesign coded)
+
+**NOW (2026-12-07): polish batch 2 CODED, not built yet** (Sal: "Go ahead and make the four changes" + his MAP icon request). Wrap-up commit 7fd1dbd was pushed 2026-12-03, so item #0 below is DONE.
+- Dark mode #1 Waterfall.swift: idle (no image) = Color(.secondarySystemBackground) panel + "Tap Start receiving to see the band"; black only once there's a picture; 1 pt rounded border (secondary 35%).
+- Dark mode #2 NEW free func cardTint(_ UIColor, light: 0.12, dark: 0.28) in StationView.swift (dynamic UIColor); Radio setup tips card (systemOrange), User guide card (systemBlue, light 0.10), User guide Start here card (systemGreen).
+- Dark mode #3 Settings > Callsign lookup: LabeledContent "HamQTH username" / "HamQTH password" (placeholders "optional" / "saved"), trailing fields.
+- MAP (Sal's request): NEW StationDot in MapEffects.swift: listening = 12 pt orange dot (white 1 pt edge, light shadow); transmitting = 22 pt red dot + red ripple (spring grow); same hit effects (pop, cyan sonar ring, SNR flash); 32 pt tap target. MapView: other stations use StationDot (old StationPin call commented); your blue "me" StationPin MOVED to the end of the Map builder so it's drawn last (HYPOTHESIS: MapKit honors builder order; small dots make it moot in practice); cyan shot lines lineWidth 3 → 4 + .mapOverlayLevel(level: .aboveLabels). Note: MapKit always draws annotations above overlays, so lines can't be drawn above the dots themselves; small dots are the fix.
+- Backups: MapView-20261207, MapEffects-20261207, Waterfall-20261207, StationView-20261207, UserGuideView-20261207.
+- 2026-12-07: built and checked on iPhone (Sal: "Looks great"). Next: commit + push. Still to see in dark: Radio setup tips page, a User guide topic page; light mode spot check of the cards.
 
 ## Update Rule (read first)
 - Claude reads this file FIRST at the start of every chat.

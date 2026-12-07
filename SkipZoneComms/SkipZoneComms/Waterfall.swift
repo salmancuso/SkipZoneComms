@@ -145,11 +145,19 @@ struct WaterfallView: View {
         VStack(spacing: 2) {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
-                    Rectangle().fill(Color.black)
+                    // Rectangle().fill(Color.black)
+                    // CHANGED 2026-12-07 (Sal, dark mode #1): black only when there's a picture; a soft panel
+                    // plus a hint while idle, so the waterfall doesn't vanish into a black background.
+                    Rectangle().fill(image == nil ? Color(.secondarySystemBackground) : Color.black)
                     if let image {
                         Image(decorative: image, scale: 1)
                             .resizable()
                             .interpolation(.low)
+                    } else {
+                        Text("Tap Start receiving to see the band")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     // RADE centers on 1.5 kHz
                     Rectangle()
@@ -160,6 +168,8 @@ struct WaterfallView: View {
             }
             .frame(height: 150)
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8)             // ADDED 2026-12-07 (Sal, dark mode #1): visible edge
+                .stroke(Color.secondary.opacity(0.35), lineWidth: 1))
 
             HStack(spacing: 0) {
                 ForEach(Array(labels.enumerated()), id: \.offset) { i, label in

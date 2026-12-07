@@ -69,7 +69,8 @@ struct UserGuideView: View {
                         .padding(.vertical, 4)
                     }
                 }
-                .listRowBackground(Color.green.opacity(0.12))
+                // .listRowBackground(Color.green.opacity(0.12))
+                .listRowBackground(cardTint(.systemGreen))   // CHANGED 2026-12-07 (Sal, dark mode #2): same tint rule as Settings cards
             } else if guideTopicMatches(guideQuickStart, query) {
                 // ADDED 2026-12-03 (Sal, polish #5): Quick start is only in the card now, so show it in search results too
                 Section("Getting started") {

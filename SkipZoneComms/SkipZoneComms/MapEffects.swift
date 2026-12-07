@@ -67,6 +67,65 @@ nonisolated func greatCirclePath(from a: CLLocationCoordinate2D, to b: CLLocatio
     }
 }
 
+// MARK: - Small dot for other stations (ADDED 2026-12-07, Sal)
+//
+// Listening stations: a small orange dot (12 pt). Transmitting: the dot turns red, grows to 22 pt,
+// and ripples. The receive-hit effects (pop, sonar ring, SNR flash) are the same as StationPin.
+// Small dots keep the cyan signal lines and your blue pin from being buried in busy areas.
+struct StationDot: View {
+    let transmitting: Bool
+    let hitAge: Double?
+    let hitSnr: Int?
+
+    var body: some View {
+        ZStack {
+            if transmitting {
+                Circle()
+                    .stroke(Color.red, lineWidth: 2)
+                    .frame(width: 22, height: 22)
+                    .phaseAnimator([0.0, 1.0]) { ring, phase in
+                        ring.scaleEffect(1 + phase * 1.6).opacity(0.8 * (1 - phase))
+                    } animation: { _ in .easeOut(duration: 1.0) }
+            }
+
+            if let t = hitAge {
+                let r = t / shotHitSeconds
+                Circle()
+                    .stroke(Color.cyan, lineWidth: 3)
+                    .frame(width: 16, height: 16)
+                    .scaleEffect(1 + r * 3)
+                    .opacity(1 - r)
+            }
+
+            Circle()
+                .fill(transmitting ? Color.red : Color.orange)
+                .frame(width: transmitting ? 22 : 12, height: transmitting ? 22 : 12)
+                .overlay(Circle().stroke(.white, lineWidth: transmitting ? 2 : 1))
+                .shadow(color: .black.opacity(0.3), radius: 1)
+                .scaleEffect(popScale)
+                .animation(.spring(duration: 0.35), value: transmitting)
+
+            if let t = hitAge, let snr = hitSnr {
+                Text("\(snr >= 0 ? "+" : "")\(snr) dB")
+                    .font(.caption2.bold())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 4)
+                    .background(Capsule().fill(Color.cyan))
+                    .offset(y: -20 - 10 * (t / shotHitSeconds))
+                    .opacity(1 - t / shotHitSeconds)
+            }
+        }
+        .frame(width: 32, height: 32)        // comfortable tap target even though the dot is small
+        .contentShape(Rectangle())
+    }
+
+    /// Same "got hit" bounce as StationPin: up to 1.6x and back within 0.3 s.
+    private var popScale: Double {
+        guard let t = hitAge, t < 0.3 else { return 1 }
+        return 1 + 0.6 * sin(Double.pi * t / 0.3)
+    }
+}
+
 // MARK: - Pin with effects
 
 struct StationPin: View {

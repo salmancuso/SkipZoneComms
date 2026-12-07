@@ -41,6 +41,14 @@ func startReporterIfEnabled() {
     reporterStart(cfg)
 }
 
+/// ADDED 2026-12-07 (Sal, dark mode #2): tinted card background that stays vivid in dark mode.
+/// Light mode keeps the old look (about 12%); dark mode uses a stronger tint so the card still pops on black.
+func cardTint(_ base: UIColor, light: CGFloat = 0.12, dark: CGFloat = 0.28) -> Color {
+    Color(uiColor: UIColor { traits in
+        base.withAlphaComponent(traits.userInterfaceStyle == .dark ? dark : light)
+    })
+}
+
 struct StationView: View {
     @AppStorage(kCallsign) private var callsign = ""
     @AppStorage(kGrid) private var grid = ""
@@ -97,7 +105,8 @@ struct StationView: View {
                         .padding(.vertical, 4)
                     }
                 }
-                .listRowBackground(Color.orange.opacity(0.12))
+                // .listRowBackground(Color.orange.opacity(0.12))
+                .listRowBackground(cardTint(.systemOrange))   // CHANGED (Sal, dark mode #2): stronger tint in dark mode
 
                 // ADDED 2026-12-03 (Sal): User guide, right below Radio setup tips
                 Section {
@@ -120,7 +129,8 @@ struct StationView: View {
                         .padding(.vertical, 4)
                     }
                 }
-                .listRowBackground(Color.blue.opacity(0.10))
+                // .listRowBackground(Color.blue.opacity(0.10))
+                .listRowBackground(cardTint(.systemBlue, light: 0.10))   // CHANGED (Sal, dark mode #2)
 
                 Section("Station") {
                     // CHANGED 2026-12-03 (Sal, polish #4): labeled fields (were bare text fields)
@@ -291,12 +301,19 @@ struct StationView: View {
                 // ADDED 2026-11-25 (D7b): online callsign lookup (callook.info + HamQTH)
                 Section {
                     Toggle("Look up names online", isOn: $lookupOn)
-                    TextField("HamQTH username", text: $hamqthUser)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    SecureField(keychainReadPassword(account: hamqthKeychainAccount) == nil
-                                ? "HamQTH password" : "HamQTH password (saved)",
-                                text: $hamqthPass)
+                    // CHANGED (Sal, dark mode #3): labeled fields, like Station
+                    LabeledContent("HamQTH username") {
+                        TextField("optional", text: $hamqthUser)
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
+                    LabeledContent("HamQTH password") {
+                        SecureField(keychainReadPassword(account: hamqthKeychainAccount) == nil
+                                    ? "optional" : "saved",
+                                    text: $hamqthPass)
+                            .multilineTextAlignment(.trailing)
+                    }
                     Button(hamqthBusy ? "Checking..." : "Save and test HamQTH login") {
                         saveHamQTHLogin()
                     }
