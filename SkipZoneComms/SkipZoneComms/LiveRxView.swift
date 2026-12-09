@@ -127,7 +127,8 @@ struct LiveRxView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(live == nil ? .blue : .red)
-                .disabled(isStarting)
+                // .disabled(isStarting)
+                .disabled(isStarting || pttState != .idle)   // CHANGED 2026-12-09 (Sal): greyed out during an over
 
                 // ADDED 2026-12-03 (Sal, polish #1): "is it working?" right under Start/Stop, above the fold
                 statusPill
@@ -241,6 +242,23 @@ struct LiveRxView: View {
     /// dot + SYNC / Searching... / Idle, SNR when in sync, input level on the right, tuning warning below.
     private var statusPill: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // ADDED 2026-12-09 (Sal): during an over the receiver is paused; say "Transmitting" in red, not "Idle"
+            if pttState != .idle {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(Color.red)
+                        .frame(width: 12, height: 12)
+                    Text("Transmitting")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.red)
+                    Spacer(minLength: 6)
+                    Text("Receive resumes when you stop")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            } else {
             HStack(spacing: 8) {
                 Circle()
                     .fill(status.sync ? Color.green : (status.running ? Color.orange : Color.gray))
@@ -260,7 +278,8 @@ struct LiveRxView: View {
                         .minimumScaleFactor(0.8)
                 }
             }
-            if offTuneTicks >= offTuneTicksToWarn {
+            }   // ADDED 2026-12-09: end of the "Transmitting" / normal status branch
+            if offTuneTicks >= offTuneTicksToWarn && pttState == .idle {   // CHANGED 2026-12-09: hidden during an over
                 VStack(alignment: .leading, spacing: 2) {
                     Label("Tuning looks off (receiver reads \(Int(status.freqOffsetHz.rounded())) Hz)",
                           systemImage: "exclamationmark.triangle.fill")
