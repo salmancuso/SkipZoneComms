@@ -76,7 +76,9 @@ struct LiveRxView: View {
                 // CHANGED 2026-11-25 (D4c): frequency + headphones tiles side by side (was FrequencyTile() alone)
                 HStack(alignment: .top, spacing: 10) {
                     FrequencyTile()
-                    HeadphonesTile(name: outputName, ok: speechAllowed, icon: outputIcon)
+                    // HeadphonesTile(name: outputName, ok: speechAllowed, icon: outputIcon)
+                    HeadphonesTile(name: outputName, ok: speechAllowed, icon: outputIcon,
+                                   transmitting: pttState != .idle)   // CHANGED 2026-12-09 (Sal)
                 }
                 .fixedSize(horizontal: false, vertical: true)
 

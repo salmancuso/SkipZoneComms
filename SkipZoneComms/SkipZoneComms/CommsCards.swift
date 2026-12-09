@@ -352,11 +352,13 @@ struct HeadphonesTile: View {
     let name: String
     let ok: Bool
     let icon: String
+    var transmitting: Bool = false   // ADDED 2026-12-09 (Sal): during an over the radio owns the audio; say so in red
 
     var body: some View {
         ZStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("LISTENING ON")
+                // Text("LISTENING ON")
+                Text(transmitting ? "TRANSMITTING TO" : "LISTENING ON")   // CHANGED 2026-12-09 (Sal)
                     .font(.caption.weight(.semibold))
                     .tracking(1.5)
                     .foregroundStyle(.secondary)
@@ -372,9 +374,14 @@ struct HeadphonesTile: View {
                 .font(.headline)
                 // CHANGED 2026-11-27 (Sal): one word so the layout doesn't jump when muted
                 // (was "Muted: output is the radio. Tap to pick headphones.", lineLimit 3)
-                Text(ok ? "Connected" : "Muted")
+                // Text(ok ? "Connected" : "Muted")
+                //     .font(.footnote)
+                //     .foregroundStyle(ok ? Color.green : Color.orange)
+                //     .lineLimit(1)
+                // CHANGED 2026-12-09 (Sal): "On the air" in red while transmitting, instead of an orange "Muted"
+                Text(transmitting ? "On the air" : (ok ? "Connected" : "Muted"))
                     .font(.footnote)
-                    .foregroundStyle(ok ? Color.green : Color.orange)
+                    .foregroundStyle(transmitting ? Color.red : (ok ? Color.green : Color.orange))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
