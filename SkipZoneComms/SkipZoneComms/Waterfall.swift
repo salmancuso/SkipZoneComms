@@ -162,10 +162,13 @@ struct WaterfallView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     // RADE centers on 1.5 kHz
-                    Rectangle()
-                        .fill(Color.red.opacity(0.8))
-                        .frame(width: 1)
-                        .offset(x: geo.size.width * (1500 / waterfallMaxHz))
+                    // CHANGED 2026-12-09 (Sal): only once there's a picture, so the idle hint text isn't crossed out
+                    if image != nil {
+                        Rectangle()
+                            .fill(Color.red.opacity(0.8))
+                            .frame(width: 1)
+                            .offset(x: geo.size.width * (1500 / waterfallMaxHz))
+                    }
                 }
             }
             // .frame(height: 150)
