@@ -60,7 +60,8 @@ struct StationView: View {
     @AppStorage(kTimeShowUTC) private var timeShowUTC = false
     @AppStorage(kUnitsMetric) private var unitsMetric = false
     @AppStorage(kSetupComplete) private var setupComplete = false   // ADDED 2026-11-25 (setup)
-    @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0       // ADDED 2026-11-27: TX audio level (dB)
+    // @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0       // ADDED 2026-11-27: TX audio level (dB)
+    @AppStorage(kTxLevelDb) private var txLevelDb: Double = 5       // CHANGED 2026-12-07 (Sal): default +5 dB
     @AppStorage(kMicAgcOn) private var micAgcOn = true              // ADDED 2026-11-29: mic AGC + limiter
     @AppStorage(kMicPresenceOn) private var micPresenceOn = false   // ADDED 2026-11-29: voice presence EQ (default OFF after Sal's test)
     @AppStorage(kPttTapToggle) private var pttTapToggle = false     // ADDED 2026-12-03 (Sal): tap to talk (default: press and hold)
@@ -236,7 +237,9 @@ struct StationView: View {
                     Slider(value: $txLevelDb, in: Double(txMinLevelDb)...Double(txTestMaxLevelDb), step: 1)
                     // Text("QMX: start at +6 dB (it expects full-scale USB audio). FT-891 + Digirig: start at 0 dB and keep the ALC barely moving. Set it on a dummy load first.")
                     // CHANGED 2026-12-03 (Sal): 0 dB worked on both the QMX and the FT-891
-                    Text("Start at 0 dB on a dummy load and keep the ALC barely moving. That worked on both the QMX and the FT-891.")
+                    // Text("Start at 0 dB on a dummy load and keep the ALC barely moving. That worked on both the QMX and the FT-891.")
+                    // CHANGED 2026-12-07 (Sal): default is +5 dB now
+                    Text("Starts at +5 dB. Test on a dummy load: if the ALC is pegged, dial it back; if the radio won't key, nudge it up.")
                         .font(.caption).foregroundStyle(.secondary)
                     // ADDED 2026-11-29: mic AGC + limiter toggle (default on)
                     Toggle("Mic AGC + limiter", isOn: $micAgcOn)

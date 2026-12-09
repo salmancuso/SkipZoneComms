@@ -25,7 +25,8 @@ struct DecodeTestView: View {
     @AppStorage("stationCallsign") private var myCallsign = ""
     // ADDED 2026-11-27: Phase 2 TX-1 (play the RADE file into the radio)
     // CHANGED 2026-11-27: shares Station > Transmit's TX audio level (was its own "txTestLevelDb")
-    @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0
+    // @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0
+    @AppStorage(kTxLevelDb) private var txLevelDb: Double = 5   // CHANGED 2026-12-07 (Sal): default +5 dB
     @State private var txPlayer: TxFilePlayer? = nil
     @State private var txPlayEnds = Date.distantPast
     @State private var showTxChecklist = false

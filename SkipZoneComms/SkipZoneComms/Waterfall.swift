@@ -189,21 +189,44 @@ struct WaterfallView: View {
 // appeared at once, then a pause. This view checks ~20x a second on its own and redraws
 // only when a new row exists (a new row arrives every 64 ms). The image is 192 x 160 pixels,
 // so the extra work is tiny. Python analogy: a small polling loop that re-renders on change.
-struct LiveWaterfallView: View {
-    @State private var image: CGImage? = nil
-    @State private var lastCount = -1
+// Old version (kept for reference): a .task polling loop. After switching tabs and back the
+// loop sometimes didn't restart, so the picture froze while the receiver kept running (Sal, 2026-12-07).
+// struct LiveWaterfallView: View {
+//     @State private var image: CGImage? = nil
+//     @State private var lastCount = -1
+//
+//     var body: some View {
+//         WaterfallView(image: image)
+//             .task {
+//                 while !Task.isCancelled {
+//                     let count = readWaterfallRowCount()
+//                     if count != lastCount {
+//                         lastCount = count
+//                         image = makeWaterfallImage(readWaterfallRows())
+//                     }
+//                     try? await Task.sleep(for: .milliseconds(50))
+//                 }
+//             }
+//     }
+// }
 
+// CHANGED 2026-12-07 (Sal): a TimelineView ticks ~20x a second whenever the waterfall is on
+// screen, with nothing to restart after a tab switch. The image is only rebuilt when a new row exists.
+struct LiveWaterfallView: View {
     var body: some View {
-        WaterfallView(image: image)
-            .task {
-                while !Task.isCancelled {
-                    let count = readWaterfallRowCount()
-                    if count != lastCount {
-                        lastCount = count
-                        image = makeWaterfallImage(readWaterfallRows())
-                    }
-                    try? await Task.sleep(for: .milliseconds(50))
-                }
-            }
+        TimelineView(.periodic(from: .now, by: 0.05)) { _ in
+            WaterfallView(image: currentWaterfallImage())
+        }
     }
+}
+
+/// ADDED 2026-12-07: cached picture, rebuilt only when the row count changes (Python analogy: memoize on rowCount).
+@MainActor private var waterfallImageCache: (count: Int, image: CGImage?) = (-1, nil)
+
+@MainActor func currentWaterfallImage() -> CGImage? {
+    let count = readWaterfallRowCount()
+    if count != waterfallImageCache.count {
+        waterfallImageCache = (count, makeWaterfallImage(readWaterfallRows()))
+    }
+    return waterfallImageCache.image
 }

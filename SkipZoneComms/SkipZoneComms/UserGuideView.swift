@@ -417,7 +417,7 @@ let guideSections: [GuideSection] = [
                 ]),
                 .heading("Getting the level right"),
                 .bullets([
-                    "Start with **TX audio level 0 dB** (Settings > Transmit) on a dummy load. That worked on both tested radios.",
+                    "**TX audio level starts at +5 dB** (Settings > Transmit). Test on a dummy load: dial it back if the ALC is pegged, nudge it up if the radio won't key.",   // CHANGED 2026-12-07 (Sal)
                     "Watch the radio's ALC: barely moving is right. If it's pegged, lower the TX level.",
                     "Leave **Mic AGC + limiter** on. It keeps your voice steady and stops clipping.",
                     "Leave **Voice presence EQ** off unless you're experimenting. RADE rebuilds your voice, and EQ can change how you sound."
@@ -542,6 +542,7 @@ let guideSections: [GuideSection] = [
                 .problem("Radio keys, but nobody decodes you", "If ALC is pegged, lower the TX audio level. Ask another station to check your frequency and sideband."),
                 .problem("Callsign missing at the end of an over", "The end-of-over frame was lost. Weak signals or receiver overload can do it; on a bench, use the attenuator."),
                 .problem("Bluetooth headphones gone after transmitting", "Tap the Listening On tile and pick them again."),
+                .problem("The radio took over after turning it off and on", "iOS sends audio to a newly connected USB device. Tap the orange banner on COMMS (or the Listening On tile) and pick your headphones again. Speech stays muted until you do, so nothing goes into the radio."),   // ADDED 2026-12-07 (Sal)
                 .problem("MAP is empty", "Turn on FreeDV Reporter in Settings, with a callsign and a valid grid square."),
                 .problem("App stopped when the screen locked", "iOS pauses apps on lock. The app keeps the screen awake while it runs; don't lock it by hand mid-session.")
             ]),

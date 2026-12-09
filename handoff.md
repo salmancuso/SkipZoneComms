@@ -1,15 +1,26 @@
 # SkipZone Comms handoff.md
 Session: 5 chat, continued 2026-12-07 (Session 6 step 3 work: dark mode + MAP).
-Date: 2026-12-07 (rewrite 61; previous version saved as backup/handoff-20261207-before-rewrite61.md)
+Date: 2026-12-07 (rewrite 65; previous version saved as backup/handoff-20261207-before-rewrite65.md)
+**Radio-takeover handling CODED 2026-12-07 (Sal: "yes please"), not built yet.** Sal: turning the radio off/on moves Listening On to "QMX Transceiver" (iOS routes output to a newly connected USB device; no public API lets an app pick a Bluetooth A2DP output). LiveRxView refresh(): while PTT idle and >3 s after an over (NEW lastTxEnd), when speech output goes from OK (lastSpeechOK, nil at launch) to not OK → radioTookOver = true; ONE automatic prepareSessionForPickerBlocking() if receive isn't running (HYPOTHESIS: may let the headphones win back; test on bench); NEW orange banner under the tiles "The radio took over the audio. Tap to pick your headphones." → openRoutePicker(); clears when output is OK again. User guide + docs troubleshooting row added. Backups: LiveRxView-20261207c, UserGuideView-20261207e, backup/User-Guide-20261207d.md.
+- Bench test 2026-12-07 (iPad, QMX off/on, receive stopped): headphones did NOT come back on their own (auto session-reset hypothesis = no effect); the orange banner appeared (VERIFIED). Sal asked to make it more noticeable → CODED: NEW RadioTakeoverBanner (CommsCards.swift): solid orange, white text "The radio took over the audio" / "Tap to pick your headphones.", headphones icon + chevron, phaseAnimator throb (scale 1.03, orange glow, 0.8 s ease), static when Reduce Motion is on. LiveRxView uses it (old inline banner commented). Backups LiveRxView-20261207d, CommsCards-20261207. **VERIFIED on iPad 2026-12-07** (Sal: "Worked great"). Next: commit + push everything since 8995f05 (waterfall fixes, +5 dB default, takeover banner).
+- Answered (Sal asked): "QMX Transceiver" is the USB port name the radio reports to iOS (portName), not hard-coded; other radios/interfaces show their own names.
+- Answered (Sal asked): one universal app; every change applies to iPhone and iPad (install each with Cmd+R to that destination).
+**iPad check in progress (2026-12-07):** Developer Mode set up on Sal's iPad; app runs on the iPad. Sal found 3 things; fixes CODED 2026-12-07 (Sal: "yes please"), not built yet:
+1. Waterfall froze after COMMS → Settings → COMMS (receiver kept running). HYPOTHESIS: the .task polling loop didn't restart. FIX: LiveWaterfallView now a TimelineView(.periodic 0.05 s) + @MainActor cached image (currentWaterfallImage(), rebuilt only when rowCount changes). Old view commented out.
+2. Waterfall cleared after every PTT over (CONFIRMED in code: resetLiveState() → resetWaterfall() on the resume restart). FIX: NEW keepWaterfallOnNextStart Atomic<Bool> (LiveRx.swift); resumeReceiveAfterTx sets it before toggleLive(); resetLiveState skips the clear once. LiveRxView imports Synchronization now.
+3. TX audio level DEFAULT 0 → +5 dB (Sal: needed +5 on the iPad; "if it is too hot, the users can dial it back"). @AppStorage default 5 in LiveRxView, StationView, DecodeTestView. Settings caption "Starts at +5 dB. Test on a dummy load: if the ALC is pegged, dial it back; if the radio won't key, nudge it up." Radio tips: both TX level rows "+5 dB (the default)" + tip "Start at +5 dB (the default)". User guide + docs/User-Guide.md updated. Note: defaults only apply to fresh installs; existing devices keep their stored slider value.
+Backups: Waterfall-20261207b, LiveRx-20261207, LiveRxView-20261207b, StationView-20261207c, DecodeTestView-20261207, RadioTipsView-20261207b, UserGuideView-20261207d, backup/User-Guide-20261207c.md.
+Cmd+B clean; fix 1 VERIFIED on iPad 2026-12-07 (Sal: "yes", waterfall keeps moving after Settings → COMMS); fix 2 VERIFIED (Sal: "old history stays" after a PTT over). Next: commit + push; PTT over then release (waterfall keeps history); then commit + push. Still to check on iPad: picker popover position, landscape layout.
 Phase: 2 (Transmit) DONE on the bench. Receive proven end to end on a real station (K0PFX). Session 6 polish under way.
-Prompts since last update: 0 (rewrite 61, 2026-12-07: polish batch 2 committed c166d07 + pushed; dark mode tips/guide checked OK; "headphones are for listening only" text coded)
+Prompts since last update: 0 (rewrite 65, 2026-12-07: radio-takeover banner coded; waterfall freeze on 7.083 still open; nothing committed since 8995f05)
+**Last pushed commit: 8995f05** (2026-12-07). Only uncommitted change: this handoff rewrite + backup.
 
 **LATEST (2026-12-07):**
 - Polish batch 2 COMMITTED + PUSHED: c166d07.
 - Dark mode check of Radio setup tips + User guide topic page: reads clearly, no fixes needed.
 - NEW (Sal's request, OK'd): explain that headphones are for listening only and the app transmits from the iPhone's own mic (bottom edge). CODED, not built: Settings > Headphones footer; Setup step 3 item 4; Radio setup tips > Before you transmit NEW tip "Talk into the iPhone, not your headphones" (and "Listen first" renamed "Check the frequency first" per Sal's writing rule); User guide: What you need bullet, COMMS Muted section para, Transmitting step 4; docs/User-Guide.md matched (3 spots). Backups: StationView-20261207b, SetupView-20261207, UserGuideView-20261207b, RadioTipsView-20261207, backup/User-Guide-20261207.md.
 - ALSO CODED 2026-12-07 (Sal: new step of its own + PTT alert line): Setup now 7 steps. NEW step 5 "How you talk on the air" (talkStep: headphones "Hear" in blue + iPhone with mic "Talk" in orange; text "Your headphones only play what you hear. Your voice always goes in through the iPhone's own microphone, at the bottom edge."; two REQUIRED boxes: "My headphones are for listening only" / "I'll hold the iPhone close to my mouth" ("...Don't leave the iPhone on the table; the other station may not hear you clearly."); hint "Check both to continue."). Reporter is now step 6, Ready step 7; lastStep 6 → 7; all "Step N of 6" → "of 7". PTT first-press alert adds "Hold the iPhone close to your mouth; headphones are for listening only." User guide Quick start step 1 + docs/User-Guide.md (setup list + alert note) updated. Backups: SetupView-20261207b, LiveRxView-20261207, UserGuideView-20261207c, backup/User-Guide-20261207b.md.
-- 2026-12-07: built + VERIFIED on iPhone (Sal: "Looks great!"): new setup step 5 and the listening-only wording. Next: commit + push. Then light mode spot check; then iPad check.
+- 2026-12-07: built + VERIFIED on iPhone (Sal: "Looks great!"): new setup step 5 and the listening-only wording. **COMMITTED + PUSHED 8995f05.** Light mode spot check of the Settings cards: VERIFIED 2026-12-07 (Sal: "yes"). Next: iPad check (layout, picker popover position, Setup tile picker).
 
 **NOW (2026-12-07): polish batch 2 CODED, not built yet** (Sal: "Go ahead and make the four changes" + his MAP icon request). Wrap-up commit 7fd1dbd was pushed 2026-12-03, so item #0 below is DONE.
 - Dark mode #1 Waterfall.swift: idle (no image) = Color(.secondarySystemBackground) panel + "Tap Start receiving to see the band"; black only once there's a picture; 1 pt rounded border (secondary 35%).
@@ -117,11 +128,14 @@ Sal's definition of polish (2026-11-29): "it looks slick, has intuitive flow and
 - 2026-12-02: Mac-side settings are out of scope (iPhone only).
 - 2026-12-03: "User guide" card right below Radio setup tips; includes the VOX + tested-radios note (QMX mini, FT-891 + DR-891) and the RADE vs SSB power math (lab results, not a promise).
 - 2026-12-03: TX level: start at 0 dB, then each operator finds what works for their radio (watch ALC). The app never prescribes a final number.
+- 2026-12-07: TX level DEFAULT changed to +5 dB (Sal, after iPad testing). Still a starting point; users dial back if too hot.
 - 2026-12-03: Wired/USB outputs stay muted for decoded speech (safety); documented (Bluetooth or iPhone speaker).
 - 2026-12-03: PTT wording follows hold/tap mode. Tap to talk default OFF.
 - 2026-12-03: Credits consistent (no "used with permission" on any single credit). Reporter version string "SkipZone Comms" (no number). Independence statement per Peter Marks VK3TPM.
 - 2026-12-03: HF calling list sorted strictly low to high; 14.236 highlighted.
 - 2026-12-03: Live status (SYNC/SNR/input) lives in a pill under Start/Stop, above the fold.
+- 2026-12-07: MAP: other stations are small orange dots; transmitting = bigger red dot with ripple; your blue pin drawn last (on top).
+- 2026-12-07: Headphones are for listening only; the app always transmits from the iPhone's own mic. Setup has a required step for it ("How you talk on the air"), and the PTT first-press alert repeats it.
 
 ## App Code Map (SkipZoneComms/SkipZoneComms/, synced folder: new files auto-compile)
 - ContentView.swift (tabs, Reporter resume, background loop, setup cover); MyApp.swift.
@@ -153,6 +167,7 @@ wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket; "40{auth}" role repor
 2. Dark mode screenshots → Claude proposes fixes (ask before coding).
 
 ## Open Questions (who said what)
+- **OPEN BUG (Sal, 2026-12-07, iPad):** on 7.0830 MHz (antenna disconnected) a signal came through and **the waterfall froze during the decode**; the rest of the app stayed responsive. Stop + Start receiving got it "listening" again. Not yet known: did the status pill (input level, SYNC) and Details "Speech: x s of y s" keep counting while the waterfall was frozen? (waterfall-only vs whole RX pipeline stall). Was the signal even RADE (7.083 is the 40 m data area; could be a false sync)? Commit of the waterfall/TX-default work is still pending until this is understood.
 - Is the tail cut-off fully gone? (Likely the bench overload; recheck on air.)
 - HamQTH setup in onboarding or only Settings? (asked 2026-11-25, unanswered)
 - Xcode warnings (pre-existing): LiveRx/LiveTx "Capture of 'rx'/'tx' with non-Sendable type 'OpaquePointer' in a '@Sendable' closure"; Reporter "Result of call to 'withLock' is unused"; TxPlayback "Consider using asynchronous alternative function"; project "Update to recommended settings". Cleanup before ship (ask first).
@@ -172,6 +187,7 @@ wss://qso.freedv.org/socket.io/?EIO=4&transport=websocket; "40{auth}" role repor
 - QMX SSB from USB audio: Menu > SSB > Input = USB, not Auto. Check the TX audio source first on any new radio.
 - Know the exact interface model: a Digirig DR-891 keys on right-channel audio by itself; a Digirig Mobile does not.
 - Cmd+B only builds; Cmd+R installs and relaunches on the iPhone.
+- New device (or new iPadOS/iOS version): Xcode's "Copying OS library symbols" runs once and can take a long time. Keep the device on a direct USB-C data cable, unlocked and awake; don't cancel. Developer Mode switch (Settings > Privacy & Security) only appears after the device is connected to Xcode once.
 - New Terminal windows open in ~: always `cd` into the repo before git commands.
 - `git commit` is local; `git push` sends it to GitHub. If a push dies with "Connection closed by remote host", run it again; `git gc` packs objects if it keeps happening.
 - Stale .git/index.lock: if old, 0 bytes and no git running, `rm .git/index.lock` and retry. Claude uses read-only `git --no-optional-locks status/log` only; Sal runs all writes.

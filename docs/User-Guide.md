@@ -8,7 +8,7 @@ FreeDV RADE digital voice for iPhone and iPad.
 > **Source text for the in-app User guide** (Settings > User guide, UserGuideView.swift, added 2026-12-03). If you change one, change the other.
 >
 > Decisions (Sal, 2026-12-03):
-> 1. **TX audio level: start at 0 dB.** The Settings > Transmit caption ("QMX: start at +6 dB") will be changed to match in Session 6.
+> 1. **TX audio level: defaults to +5 dB** (changed 2026-12-07 after iPad testing; was 0 dB). Each operator adjusts from there.
 > 2. **Wired headphones stay "Muted".** The safety rule stays; this guide tells people to use Bluetooth headphones or the iPhone speaker.
 > 3. **Tap-mode wording will follow the mode** (Session 6 text fix).
 
@@ -188,7 +188,7 @@ The first time you press PTT after opening the app, a **"Quiet the iPhone first"
 - "Starting receive..." (wait a moment)
 
 ### Getting the level right
-- Start with **TX audio level 0 dB** (Settings > Transmit). That worked on both tested radios.
+- **TX audio level starts at +5 dB** (Settings > Transmit). Test on a dummy load: dial it back if the ALC is pegged, nudge it up if the radio won't key.
 - Watch the radio's ALC meter: barely moving is right. If ALC is pegged, lower the TX level.
 - Leave **Mic AGC + limiter** on. It keeps your voice steady and stops clipping before it's encoded.
 - Leave **Voice presence EQ** off. RADE's voice model rebuilds your speech, and EQ can change who you sound like. (We tried it. It did not sound like Sal.)
@@ -244,7 +244,7 @@ From top to bottom:
 - **Transmit:**
   - **PTT method:** Radio VOX
   - **Tap to talk:** off = press and hold; on = tap to start, tap to stop
-  - **TX audio level:** -12 to +10 dB, start at 0 dB on a dummy load
+  - **TX audio level:** -12 to +10 dB, starts at +5 dB; test on a dummy load
   - **Mic AGC + limiter:** on (recommended)
   - **Voice presence EQ:** off (recommended)
 - **Display:** time as Local or UTC; distances in miles or kilometers. Log exports always use UTC.
@@ -322,6 +322,7 @@ For safety, test playback never goes to the radio. Unplug the radio before you t
 | Radio keys, but nobody decodes you | Lower TX audio level if ALC is pegged. Ask a station to check your frequency and sideband. |
 | Callsign missing at the end of an over | The end-of-over frame was lost. Weak signals or receiver overload can do it. On a bench, use the attenuator. |
 | Bluetooth headphones gone after transmitting | Tap the Listening On tile and pick them again. |
+| The radio took over after turning it off and on | iOS sends audio to a newly connected USB device. Tap the orange banner on COMMS (or the Listening On tile) and pick your headphones again. Speech stays muted until you do. |
 | MAP is empty | Turn on FreeDV Reporter in Settings, with a callsign and valid grid. |
 | App stopped when the screen locked | iOS suspends apps on lock. The app keeps the screen awake while it's running; don't lock it manually during a session. |
 

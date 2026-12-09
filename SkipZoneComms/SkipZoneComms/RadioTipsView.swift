@@ -56,8 +56,11 @@ struct RadioTipsView: View {
                         "The QMX processes SSB transmit audio by default. We left it on; FreeDV's QMX guide says turning it off may help.", .tx)
                 setting("Power", "Fixed (about 5 W)",
                         "Low power: expect fewer contacts when conditions are quiet.", .tx)
-                setting("SkipZone Comms TX audio level", "0 dB",
-                        "Worked once SSB Input was USB. No boost needed.", .tx)
+                // setting("SkipZone Comms TX audio level", "0 dB",
+                //         "Worked once SSB Input was USB. No boost needed.", .tx)
+                // CHANGED 2026-12-07 (Sal): +5 dB default
+                setting("SkipZone Comms TX audio level", "+5 dB (the default)",
+                        "Worked once SSB Input was USB. Adjust to taste: lower it if the radio sounds overdriven.", .tx)
                 setting("AGC", "On",
                         "Must stay on. With AGC off, no audio reaches the iPhone or computer.", .rx)
                 setting("RX filter", "Widest (about 3 kHz)",
@@ -85,8 +88,11 @@ struct RadioTipsView: View {
                         "The DR-891 transmits whenever it hears audio on the right channel (its built-in VOX fallback), so no CAT or radio VOX is needed. Leave the FT-891's own VOX off.", .tx)
                 setting("Speech processor / noise reduction", "Off",
                         "Keep RADE's audio clean.", .both)
-                setting("SkipZone Comms TX audio level", "0 dB",
-                        "Keep the ALC barely moving.", .tx)
+                // setting("SkipZone Comms TX audio level", "0 dB",
+                //         "Keep the ALC barely moving.", .tx)
+                // CHANGED 2026-12-07 (Sal): +5 dB default
+                setting("SkipZone Comms TX audio level", "+5 dB (the default)",
+                        "Keep the ALC barely moving; dial it back if it's pegged.", .tx)
                 setting("ATT", "On for two-radio bench tests",
                         "With a transmitter inches away, the FT-891's receiver overloads. Overload looked like a smeared waterfall, a missing callsign, and a clipped last word.", .rx)
                 setting("Computer input gain (FreeDV on a Mac)", "Low (start around -6 dB)",
@@ -104,7 +110,9 @@ struct RadioTipsView: View {
             }
 
             Section("TX audio level (Settings > Transmit)") {
-                tip("Start at 0 dB", "That worked on both the QMX and the FT-891. Raise it only if your radio won't key or puts out too little power.")
+                // tip("Start at 0 dB", "That worked on both the QMX and the FT-891. Raise it only if your radio won't key or puts out too little power.")
+                // CHANGED 2026-12-07 (Sal): +5 dB default
+                tip("Start at +5 dB (the default)", "That keyed reliably on both the QMX and the FT-891. If the ALC is pegged or the signal sounds overdriven, dial it back. Every radio is a little different, so find what works for yours.")
                 tip("Watch ALC", "On radios with an ALC meter, keep it barely moving.")
                 tip("Mic", "Leave Mic AGC + limiter on. Speak normally; the readout under the PTT button should sit in the green.")
             }

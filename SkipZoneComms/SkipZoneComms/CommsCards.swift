@@ -305,6 +305,47 @@ func currentOutputIcon() -> String {
     return nil
 }
 
+// MARK: - Radio takeover banner (ADDED 2026-12-07, Sal)
+
+/// Shown on COMMS when the radio grabbed the audio (for example after turning it off and on).
+/// Solid orange with white text, and a slow throb (grow + glow) so it can't be missed.
+/// With Reduce Motion on (Settings > Accessibility), it stays still.
+struct RadioTakeoverBanner: View {
+    let onTap: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 10) {
+                Image(systemName: "headphones")
+                    .font(.title3.bold())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("The radio took over the audio")
+                        .font(.subheadline.bold())
+                    Text("Tap to pick your headphones.")
+                        .font(.footnote)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.bold())
+            }
+            .foregroundStyle(.white)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .phaseAnimator(reduceMotion ? [false] : [false, true]) { banner, on in
+            banner
+                .scaleEffect(on ? 1.03 : 1.0)
+                .shadow(color: Color.orange.opacity(on ? 0.8 : 0), radius: on ? 12 : 0)
+                .opacity(on ? 1.0 : 0.85)
+        } animation: { _ in .easeInOut(duration: 0.8) }
+        .accessibilityLabel("The radio took over the audio. Tap to pick your headphones.")
+    }
+}
+
 /// "LISTENING ON / Bose NC 700 / Connected". Tap anywhere to open Apple's audio picker.
 /// The safety mute itself is unchanged (LiveRxView + LiveRxBackground); this only shows it.
 struct HeadphonesTile: View {

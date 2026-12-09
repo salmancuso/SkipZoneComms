@@ -10,6 +10,7 @@ import AVKit
 import AVFoundation
 import UIKit   // ADDED 2026-11-24: UIApplication.isIdleTimerDisabled (keep screen awake)
 import CoreGraphics   // ADDED 2026-11-25 (feature B): CGImage for the waterfall
+import Synchronization   // ADDED 2026-12-07: Atomic (keepWaterfallOnNextStart)
 
 struct LiveRxView: View {
     @State private var live: LiveRx? = nil
@@ -37,12 +38,18 @@ struct LiveRxView: View {
     // ADDED 2026-11-27 (TX-2b): live transmit
     @State private var txLive: LiveTx? = nil
     @State private var pttState: PTTState = .idle
+    // ADDED 2026-12-07 (Sal): radio power-cycled / reconnected and iOS moved the audio to it
+    @State private var lastSpeechOK: Bool? = nil       // nil until the first refresh (no false alarm at launch)
+    @State private var radioTookOver = false           // shows the orange "pick your headphones" banner
+    @State private var takeoverResetTried = false      // one automatic session reset per takeover
+    @State private var lastTxEnd = Date.distantPast    // ignore the brief radio route right after an over
     @State private var pttHeld = false
     @State private var txStartTime = Date.distantPast
     @State private var resumeRxAfterTx = false
     @State private var showTxReminder = false
     @State private var txReminderShown = false                  // once per app session
-    @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0
+    // @AppStorage(kTxLevelDb) private var txLevelDb: Double = 0
+    @AppStorage(kTxLevelDb) private var txLevelDb: Double = 5   // CHANGED 2026-12-07 (Sal): default +5 dB
     @AppStorage(kLicenseMode) private var licenseMode = ""
     @AppStorage(kPttTapToggle) private var pttTapToggle = false   // ADDED 2026-12-03 (Sal): tap to talk
     @State private var micMeter: (inDb: Float, outDb: Float, peakDb: Float, gainDb: Float) = (-100, -100, -100, 0)   // ADDED 2026-11-29
@@ -72,6 +79,23 @@ struct LiveRxView: View {
                     HeadphonesTile(name: outputName, ok: speechAllowed, icon: outputIcon)
                 }
                 .fixedSize(horizontal: false, vertical: true)
+
+                // ADDED 2026-12-07 (Sal): one tap to get the headphones back after the radio takes over
+                if radioTookOver {
+                    // Button {
+                    //     openRoutePicker()
+                    // } label: {
+                    //     Label("The radio took over the audio. Tap to pick your headphones.", systemImage: "headphones")
+                    //         .font(.subheadline.bold())
+                    //         .foregroundStyle(.orange)
+                    //         .frame(maxWidth: .infinity, alignment: .leading)
+                    //         .padding(12)
+                    //         .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.18)))
+                    // }
+                    // .buttonStyle(.plain)
+                    // CHANGED 2026-12-07 (Sal): solid orange and gently throbbing so it can't be missed
+                    RadioTakeoverBanner { openRoutePicker() }
+                }
 
                 // MOVED 2026-11-25 (D4d) into the Details section (the headphones tile shows the output now):
                 // Text(routeText)
@@ -611,6 +635,7 @@ struct LiveRxView: View {
         txLive = nil
         Task {
             await endLiveTx(t)                  // End of Over with callsign + 1 s tail, played out
+            lastTxEnd = Date()                  // ADDED 2026-12-07: grace period for the takeover check
             reporterSetTransmitting(false)
             // message = reason.isEmpty ? "Over sent with \(myCallsign.uppercased()). Back to receive." : reason
             // CHANGED 2026-12-03 (Sal): only say "Back to receive." when receive actually comes back on
@@ -626,6 +651,7 @@ struct LiveRxView: View {
         UIApplication.shared.isIdleTimerDisabled = false
         if resumeRxAfterTx {
             resumeRxAfterTx = false
+            keepWaterfallOnNextStart.store(true, ordering: .relaxed)   // ADDED 2026-12-07 (Sal): keep the waterfall history
             toggleLive()                        // receive was on before PTT: turn it back on
         }
     }
@@ -681,6 +707,24 @@ struct LiveRxView: View {
         speechAllowed = check.ok
         outputName = check.name              // ADDED 2026-11-25 (D4c)
         outputIcon = currentOutputIcon()     // ADDED 2026-11-25 (D4c)
+        // ADDED 2026-12-07 (Sal): when the radio is turned off and on, iOS moves the output to it.
+        // Only while idle (transmitting always routes to the radio) and not right after an over.
+        if pttState == .idle && Date().timeIntervalSince(lastTxEnd) > 3 {
+            if lastSpeechOK == true && !check.ok {
+                radioTookOver = true
+                // HYPOTHESIS: one session reset may let the headphones win back. Only when receive
+                // isn't running (a reset would stop a working receiver).
+                if !takeoverResetTried && (live == nil || !(live?.engine.isRunning ?? false)) {
+                    takeoverResetTried = true
+                    Task { await onAudioSessionQueue { prepareSessionForPickerBlocking() } }
+                }
+            }
+            if check.ok {
+                radioTookOver = false
+                takeoverResetTried = false
+            }
+            lastSpeechOK = check.ok
+        }
         if let l = live {
             l.player.volume = check.ok ? 1 : 0          // re-check every refresh (route can change)
             if !l.engine.isRunning {

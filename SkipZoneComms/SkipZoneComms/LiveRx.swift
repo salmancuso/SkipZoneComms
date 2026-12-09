@@ -272,11 +272,19 @@ func applySpeechAudio(_ live: LiveRx, bassDb: Float, midDb: Float, trebleDb: Flo
     live.eq.globalGain = volumeDb
 }
 
+/// ADDED 2026-12-07 (Sal): set just before receive restarts after a PTT over, so the waterfall keeps
+/// its history instead of clearing. A Start receiving tap by the user still clears it.
+nonisolated let keepWaterfallOnNextStart = Atomic<Bool>(false)
+
 nonisolated func resetLiveState() {
     liveStatus.withLock { $0 = LiveStatus() }
     pendingSpeech.withLock { $0.removeAll() }
     scheduledSamples.store(0, ordering: .relaxed)
-    resetWaterfall()   // ADDED 2026-11-25 (feature B)
+    // resetWaterfall()   // ADDED 2026-11-25 (feature B)
+    // CHANGED 2026-12-07 (Sal): skip the clear once when resuming after an over
+    if !keepWaterfallOnNextStart.exchange(false, ordering: .relaxed) {
+        resetWaterfall()
+    }
 }
 
 // MARK: - Audio thread → decode queue
