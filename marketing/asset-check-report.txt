@@ -1,0 +1,39 @@
+SkipZone Comms App Store asset check
+
+--- App icon (Any / Dark / Tinted)  [icon/final] ---
+  AppIcon-Any.png
+    PASS  1024x1024 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+    WARN  no color profile embedded (treated as sRGB; usually fine)
+  AppIcon-Dark.png
+    PASS  1024x1024 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+    WARN  no color profile embedded (treated as sRGB; usually fine)
+  AppIcon-Tinted.png
+    PASS  1024x1024 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+    WARN  no color profile embedded (treated as sRGB; usually fine)
+
+--- Product page header (iOS 27+, 21:9)  [header/final] ---
+  INFO  no images yet
+
+--- Search results asset (iOS 27+, 3:2)  [search/final] ---
+  INFO  no images yet
+
+--- iPhone 6.3in screenshots (REQUIRED set)  [screenshots/final/iphone-6.3] ---
+  FAIL  no images yet
+
+--- iPhone 6.9in screenshots (optional set)  [screenshots/final/iphone-6.9] ---
+  INFO  no images yet
+
+--- iPad 13in screenshots (required; app runs on iPad)  [screenshots/final/ipad-13] ---
+  FAIL  no images yet
+
+--- Cross-set consistency ---
+  PASS  nothing to flag
+
+Summary: 2 FAIL, 3 WARN
+Specs: verify against App Store Connect before upload.
