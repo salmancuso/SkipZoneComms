@@ -173,6 +173,10 @@ struct LiveRxView: View {
                     .foregroundStyle(.secondary)
             }
             .padding()
+            // REVERTED 2026-12-09 (Sal): "I prefer to use the entire screen." The centered 720 pt
+            // column looked haphazard on iPad. Kept commented for reference:
+            // .frame(maxWidth: 720)
+            // .frame(maxWidth: .infinity)
         }
         .onAppear {
             // ADDED 2026-11-25 (D4a): pick up the shared receiver (it may have been stopped by Diagnostics).

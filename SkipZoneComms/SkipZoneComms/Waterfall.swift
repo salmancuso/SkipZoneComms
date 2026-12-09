@@ -140,6 +140,8 @@ nonisolated func makeWaterfallImage(_ rows: [[Float]]) -> CGImage? {
 struct WaterfallView: View {
     let image: CGImage?
     private let labels = ["0", "0.5k", "1.0k", "1.5k", "2.0k", "2.5k", "3.0k"]
+    // ADDED 2026-12-09 (Sal): taller on iPad (regular width) so signals don't look squashed
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         VStack(spacing: 2) {
@@ -166,7 +168,8 @@ struct WaterfallView: View {
                         .offset(x: geo.size.width * (1500 / waterfallMaxHz))
                 }
             }
-            .frame(height: 150)
+            // .frame(height: 150)
+            .frame(height: sizeClass == .regular ? 220 : 150)   // CHANGED 2026-12-09 (Sal): 220 pt on iPad
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8)             // ADDED 2026-12-07 (Sal, dark mode #1): visible edge
                 .stroke(Color.secondary.opacity(0.35), lineWidth: 1))
