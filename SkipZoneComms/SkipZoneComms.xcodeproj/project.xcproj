@@ -42,6 +42,7 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "HEADER_SEARCH_PATHS": "$(PROJECT_DIR)/../Spikes/ios-build/out/include",
         "INFOPLIST_KEY_CFBundleDisplayName": "SkipZone Comms",
+        "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption": "NO",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
         "INFOPLIST_KEY_NSLocationWhenInUseUsageDescription": "SkipZone Comms uses your location once to work out your Maidenhead grid square for FreeDV Reporter. Your exact location is not stored or sent.",
         "INFOPLIST_KEY_NSMicrophoneUsageDescription": "SkipZone Comms uses the microphone to send your voice over RADE when you transmit.",

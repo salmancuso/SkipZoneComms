@@ -24,16 +24,107 @@ SkipZone Comms App Store asset check
   INFO  no images yet
 
 --- iPhone 6.3in screenshots (REQUIRED set)  [screenshots/final/iphone-6.3] ---
-  FAIL  no images yet
+  FAIL  14 files; this set allows 1 to 10
+  IMG_7842.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7845.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7849.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7852.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7854.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7855.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7856.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7857.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7858.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7859.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7887.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7888.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7890.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_7891.png
+    PASS  1206x2622 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
 
 --- iPhone 6.9in screenshots (optional set)  [screenshots/final/iphone-6.9] ---
   INFO  no images yet
 
 --- iPad 13in screenshots (required; app runs on iPad)  [screenshots/final/ipad-13] ---
-  FAIL  no images yet
+  IMG_0613 2.png
+    PASS  2732x2048 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_0614 2.png
+    PASS  2732x2048 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_0615 2.png
+    PASS  2732x2048 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_0616 2.png
+    PASS  2732x2048 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_0618 2.png
+    PASS  2732x2048 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_0619 2.png
+    PASS  2732x2048 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_0620 2.png
+    PASS  2732x2048 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_0621 2.png
+    PASS  2732x2048 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
+  IMG_0622.png
+    PASS  2732x2048 accepted
+    PASS  PNG
+    PASS  no alpha (mode RGB)
 
 --- Cross-set consistency ---
   PASS  nothing to flag
 
-Summary: 2 FAIL, 3 WARN
+Summary: 1 FAIL, 3 WARN
 Specs: verify against App Store Connect before upload.

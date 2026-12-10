@@ -10,6 +10,8 @@ Two jobs, plain functions only:
 Run on the Mac:
   /Users/smancuso/salPython3/bin/python marketing/check_store_assets.py --convert
   /Users/smancuso/salPython3/bin/python marketing/check_store_assets.py
+  /Users/smancuso/salPython3/bin/python marketing/check_store_assets.py --resize   (ADDED 2026-12-09)
+    --resize : raw/iphone -> final/iphone-6.3 (1206 x 2622), raw/ipad -> final/ipad-13 (2048 x 2732)
 
 Needs Pillow:  /Users/smancuso/salPython3/bin/pip install pillow
 
@@ -103,6 +105,17 @@ SPECS: dict[str, dict] = {
 }
 
 IMAGE_SUFFIXES: set[str] = {".png", ".jpg", ".jpeg"}
+
+# ---------------------------------------------------------------------------
+# ADDED 2026-12-09 (Sal OK'd): Job 3, --resize raw screenshots into upload sets.
+#   (raw folder, final folder, target size in PORTRAIT). Landscape sources get the
+#   target rotated automatically. Originals are never touched; outputs never overwrite.
+# ---------------------------------------------------------------------------
+RESIZE_JOBS: list[tuple[str, str, tuple[int, int]]] = [
+    ("screenshots/raw/iphone", "screenshots/final/iphone-6.3", (1206, 2622)),
+    ("screenshots/raw/ipad", "screenshots/final/ipad-13", (2048, 2732)),
+]
+CROP_WARN_PERCENT: float = 3.0  # warn if more than this much of the image is cropped away
 
 log = logging.getLogger("store_assets")
 
@@ -291,15 +304,70 @@ def run_checks() -> int:
     return fails
 
 
+# ===========================================================================
+# ADDED 2026-12-09: Job 3 functions (--resize)
+# ===========================================================================
+def resize_one(src: Path, dst: Path, target_portrait: tuple[int, int]) -> None:
+    """Scale one screenshot to fill the target size, center-crop the tiny excess, save PNG RGB."""
+    if dst.exists():
+        log.info("SKIP  %s (already exists; delete it to redo)", dst.relative_to(MARKETING_DIR))
+        return
+    with Image.open(src) as im:
+        im.load()
+        src_w, src_h = im.size
+        tw, th = target_portrait
+        if src_w > src_h:  # landscape source -> landscape target
+            tw, th = th, tw
+
+        # Scale so the image covers the whole target, then crop the overflow equally.
+        scale = max(tw / src_w, th / src_h)
+        new_w, new_h = round(src_w * scale), round(src_h * scale)
+        scaled = im.convert("RGB").resize((new_w, new_h), Image.Resampling.LANCZOS)
+        left, top = (new_w - tw) // 2, (new_h - th) // 2
+        out = scaled.crop((left, top, left + tw, top + th))
+
+        cropped_pct = 100.0 * (1 - (tw * th) / (new_w * new_h))
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        icc = im.info.get("icc_profile")  # keep the device color profile (Display P3) so colors don't shift
+        if icc:
+            out.save(dst, format="PNG", optimize=True, icc_profile=icc)
+        else:
+            out.save(dst, format="PNG", optimize=True)
+
+    log.info("SIZE  %s %dx%d -> %s %dx%d (%.1f%% cropped)",
+             src.relative_to(MARKETING_DIR), src_w, src_h,
+             dst.relative_to(MARKETING_DIR), tw, th, cropped_pct)
+    if scale > 1.0:
+        log.warning("WARN  %s was enlarged %.2fx; check it still looks sharp", src.name, scale)
+    if cropped_pct > CROP_WARN_PERCENT:
+        log.warning("WARN  %s lost %.1f%% to cropping; it may be from a different device", src.name, cropped_pct)
+
+
+def run_resizes() -> None:
+    log.info("=== Resizing raw screenshots into upload sets ===")
+    for raw_rel, final_rel, target in RESIZE_JOBS:
+        files = list_images(MARKETING_DIR / raw_rel)
+        if not files:
+            log.info("SKIP  %s (no screenshots yet)", raw_rel)
+            continue
+        for src in files:
+            resize_one(src, MARKETING_DIR / final_rel / f"{src.stem}.png", target)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(description="Convert and check App Store artwork.")
     parser.add_argument("--convert", action="store_true",
                         help="convert the Gemini JPEGs to PNG first, then check")
+    parser.add_argument("--resize", action="store_true",  # ADDED 2026-12-09
+                        help="resize raw screenshots into the upload sets first, then check")
     args = parser.parse_args()
 
     if args.convert:
         run_conversions()
+        log.info("")
+    if args.resize:  # ADDED 2026-12-09
+        run_resizes()
         log.info("")
     fails = run_checks()
     sys.exit(1 if fails else 0)
